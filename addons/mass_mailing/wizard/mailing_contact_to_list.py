@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models, _
+from odoo import fields, models
 
 
 class MailingContactToList(models.TransientModel):
@@ -22,7 +21,6 @@ class MailingContactToList(models.TransientModel):
             'views': [[False, 'form']],
         })
         return action
-
 
     def action_add_contacts_and_send_mailing(self):
         """ Add contacts to the mailing list and redirect to a new mailing on
@@ -50,4 +48,3 @@ class MailingContactToList(models.TransientModel):
                 }) for contact in contacts_to_add
             ]
         })
-
