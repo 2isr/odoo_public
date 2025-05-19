@@ -261,7 +261,8 @@ export class Chatbot extends Record {
             ONE_DAY_TTL
         );
         if (!redirectionAlreadyDone) {
-            browser.location.assign(answer.redirect_link);
+            const target = isRedirecting ? "_blank" : "_self";
+            browser.open(answer.redirect_link, target);
         } else if (this.store.env.services.ui.isSmall) {
             await this.store.chatHub.initPromise;
             this.channel_id.channel.chatWindow?.fold();
