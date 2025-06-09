@@ -175,9 +175,12 @@ class StockRule(models.Model):
 
 
 class StockPicking(models.Model):
-    _inherit = 'stock.picking'
+    _name = 'stock.picking'
+    _inherit = ['stock.picking', 'barcodes.barcode_events_mixin']
 
     sale_id = fields.Many2one('sale.order', compute="_compute_sale_id", inverse="_set_sale_id", string="Sales Order", store=True, index='btree_not_null')
+    return_reason = fields.Char(string="Return Reason String")
+    return_reason_id = fields.Many2one('return.reason')
 
     @api.depends('reference_ids.sale_ids', 'move_ids.sale_line_id.order_id')
     def _compute_sale_id(self):
@@ -270,6 +273,11 @@ class StockPicking(models.Model):
         if sale_order_lines_vals:
             self.env['sale.order.line'].with_context(skip_procurement=True).create(sale_order_lines_vals)
         return res
+
+    def on_barcode_scanned(self, barcode):
+        self.ensure_one()
+        return_reason = self.env['return.reason'].search([('barcode', '=', barcode)], limit=1)
+        self.return_reason_id = return_reason.id
 
     def _log_less_quantities_than_expected(self, moves):
         """ Log an activity on sale order that are linked to moves. The

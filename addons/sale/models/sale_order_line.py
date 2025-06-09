@@ -1668,6 +1668,11 @@ class SaleOrderLine(models.Model):
 
     #=== HOOKS ===#
 
+    def _show_in_cart(self):
+        self.ensure_one()
+        # Exclude delivery & section/note lines from showing up in the cart
+        return not self._is_delivery() and not bool(self.display_type) and not bool(self.combo_item_id)
+
     def _is_delivery(self):
         self.ensure_one()
         return False
