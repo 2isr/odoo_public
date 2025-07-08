@@ -21,6 +21,9 @@ patch(ResPartner.prototype, {
     get outOfOfficeDateEndText() {
         const employee_id = this.employee_id || this.main_user_id?.employee_id;
         if (!employee_id?.leave_date_to) {
+            if (this.main_user_id?.on_public_leave && this != this.store.odoobot) {
+                return _t("Out of office due to public holiday");
+            }
             return "";
         }
         return getOutOfOfficeDateEndText(employee_id.leave_date_to);
