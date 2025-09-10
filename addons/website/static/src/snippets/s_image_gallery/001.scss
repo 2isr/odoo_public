@@ -246,6 +246,18 @@
                 }
             }
         }
+        &.s_image_gallery_show_indicators:not(.s_image_gallery_indicators_dots) {
+            .carousel_instagram_icon {
+                @extend .fa;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+
+                &::before {
+                    content: "\f16d";
+                }
+            }
+        }
 
         @extend %image-gallery-slideshow-styles;
     }
