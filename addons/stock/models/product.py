@@ -152,7 +152,7 @@ class ProductProduct(models.Model):
     )
     def _compute_quantities(self):
         products = self.with_context(prefetch_fields=False).filtered(lambda p: p.type != 'service').with_context(prefetch_fields=True)
-        res = products._compute_quantities_dict(self._context.get('lot_id'), self._context.get('owner_id'), self._context.get('package_id'), self._context.get('from_date'), self._context.get('to_date'))
+        res = products.sudo()._compute_quantities_dict(self._context.get('lot_id'), self._context.get('owner_id'), self._context.get('package_id'), self._context.get('from_date'), self._context.get('to_date'))
         for product in products:
             product.with_context(skip_qty_available_update=True).update(res[product.id])
         # Services need to be set with 0.0 for all quantities
@@ -916,7 +916,7 @@ class ProductTemplate(models.Model):
     )
     @api.depends_context('warehouse_id')
     def _compute_quantities(self):
-        res = self._compute_quantities_dict()
+        res = self.sudo()._compute_quantities_dict()
         for template in self.with_context(skip_qty_available_update=True):
             template.qty_available = res[template.id]['qty_available']
             template.virtual_available = res[template.id]['virtual_available']
