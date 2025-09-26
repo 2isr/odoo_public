@@ -133,9 +133,6 @@ $line-height-truncate: 1.5em;
 
     // tools
     // ****************************************
-    .text_small_caps {
-        font-variant: small-caps;
-    }
 
     .o_wslides_entry_muted {
         opacity: 0.1;
@@ -183,11 +180,6 @@ $line-height-truncate: 1.5em;
 // **************************************************
 
 .o_wslides_course_sidebar {
-    border: 1px solid $border-color;
-
-    @include media-breakpoint-up(md) {
-        border-top-width: 0;
-    }
 
     .o_wslides_js_channel_unsubscribe {
         > .fa-times {
@@ -247,213 +239,42 @@ $line-height-truncate: 1.5em;
     }
 }
 
-@mixin o-wslides-header-bar() {
-    &:before {
-        content: "";
-        @include o-position-absolute(auto, 0, 0, 0);
-        height: $o-wslides-tabs-height;
-        background: rgba(black, 0.2);
-    }
-}
-
-.o_wslides_course_nav {
-    @include o-position-absolute(0,0,auto,0);
-    border-width: 1px 0;
-
-    &, .o_wslides_course_nav_search {
-        background-color: rgba(white, 0.05);
-        border-color: rgba(white, 0.1);
-        border-style: solid;
-    }
-
-    .o_wslides_course_nav_search {
-        border-width: 0 1px;
-
-        button, button:hover, input, input::placeholder {
-            // Resolves into the color chosen for slide channel description through cover customization
-            color: inherit;
-            opacity: 0.8;
-        }
-    }
-
-    .breadcrumb-item {
-        --max-lines: 2;
-        position: relative;
-        max-height: calc(1.4rem * var(--max-lines));
-        overflow: hidden;
-        text-overflow: ellipsis;
-
-        a, a:hover, + .breadcrumb-item::before {
-            // Resolves into the color chosen for slide channel description through cover customization
-            color: inherit;
-            opacity: 0.8;
-        }
-    }
-}
-
-
-.o_wslides_course_header {
-    @include media-breakpoint-up(md)  {
-        @include o-wslides-header-bar();
-    }
-    .o_wslides_header_text {
-        color:inherit;
-    }
-}
-
-.o_wslides_course_doc_header {
-    @include o-wslides-header-bar();
-}
-
 .o_wslides_course_main {
     /* Goal of min-height: push the footer out of the screen (in most use-case) to avoid seeing it moving when switching
     from course to review tab */
-    min-height: 70vh;
 
-    .o_wslides_nav_tabs {
-        @include media-breakpoint-up(md)  {
-            @include o-wslides-tabs();
+    &:not(.o_wslides_course_cover_inside) {
+        min-height: 70vh;
+        margin-top: -$nav-link-padding-y * 2 - $font-size-base - $spacer - $btn-padding-y;
+
+        .o_wslides_nav_tabs {
+            --nav-link-color: #{rgba(white, $o-opacity-muted)};
+            --nav-pills-link-active-bg: white;
+            --nav-pills-link-active-color: #{color-contrast(white)};
+            --nav-link-hover-color: white;
         }
 
-        @include media-breakpoint-only(xs) {
-            overflow-x: auto;
-            overflow-y: hidden;
-            line-height: 1.51;
-
-            li {
-                white-space: nowrap;
+        .o_wslides_promoted_slide .o_wslides_background_gradient {
+            background-image: linear-gradient(0deg, rgba(black, $o-opacity-disabled) 30%, rgba($body-bg, 0) 100%);
+        }
+        .o_wslides_lesson_card {
+            .o_wslides_background_image img {
+                height: 100%;
+                width: 100%;
+                object-fit: cover;
             }
+
         }
     }
+}
 
-    .o_wslides_doc_nav_tabs {
-        @include o-wslides-tabs($gray-100);
+.o_wslides_course_header {
+    &, .o_wslides_header_text, .o_wslides_back, .breadcrumb-item.active span, .breadcrumb-item a:hover {
+        color: white;
     }
 
-    .o_wslides_tabs_content {
-        @include media-breakpoint-down(md) {
-            background-color: $nav-tabs-link-active-bg;
-            padding:0 ($grid-gutter-width * 0.5);
-        }
-
-        @include media-breakpoint-only(xs) {
-            margin: 0 ($grid-gutter-width * -0.5);
-        }
-
-        .o_wslides_lesson_nav {
-            .navbar {
-                @if ( not has-enough-contrast($body-bg, $dark) ) {
-                    .nav-link, .navbar-brand{
-                        color: $navbar-dark-color;
-                    }
-                    .navbar-toggler-icon {
-                        background-image: $navbar-dark-toggler-icon-bg;
-                    }
-                }
-                @else {
-                    .nav-link, .navbar-brand{
-                        color: $navbar-light-color;
-                    }
-                    .navbar-toggler-icon {
-                        background-image: $navbar-light-toggler-icon-bg;
-                    }
-                }
-            }
-        }
-    }
-
-    // Slides list reordering widget
-    .o_wslides_slides_list {
-        .o_wslides_slide_list_category_header {
-            z-index: 1;
-
-            & + ul {
-                z-index: 0;
-            }
-            .o_wslides_js_category_delete {
-                display: none;
-            }
-            &:hover .o_wslides_js_category_delete {
-                display: block;
-            }
-        }
-
-        .o_text_link {
-            text-decoration: none!important;
-
-            > * {
-                text-decoration: none!important;
-                color: map-get($grays, "600");
-            }
-
-            &:hover > * {
-                color: inherit;
-            }
-        }
-
-        .o_wslides_slides_list_drag {
-            cursor: pointer;
-
-            i { opacity: 0.4; }
-            &:hover i { opacity: 1; }
-        }
-
-        .o_wslides_slide_list_category_header, .o_wslides_slides_list_slide {
-            border: 1px solid $border-color;
-        }
-
-        .o_wslides_slides_list_slide {
-
-            a {
-                text-decoration: none;
-            }
-
-            .badge-hide {
-                display: none;
-            }
-
-            &:hover .badge-hide {
-                display: block;
-            }
-        }
-
-        .o_wslides_slides_list_slide_hilight {
-            background-color: #1252F3;
-            height: 1px;
-            z-index: 3;
-
-            &:before, &:after {
-                content: "";
-                width: 6px;
-                height: 6px;
-                display: block;
-                border-radius: 100%;
-                background-color: inherit;
-                @include o-position-absolute(-2px, -2px);
-            }
-
-            &:after {
-                right: auto;
-                left: -2px;
-            }
-        }
-    }
-
-    .o_wslides_promoted_slide {
-        .o_wslides_background_image {
-            background-size: cover;
-            background-position: center;
-            padding-bottom: 35%;
-        }
-
-    }
-    .o_wslides_lesson_card {
-        .o_wslides_background_image img {
-            height: 100%;
-            width: 100%;
-            object-fit: cover;
-        }
-
+    .breadcrumb-item a, .o_wslides_back:hover, .breadcrumb-item + .breadcrumb-item::before {
+        color: rgba(white, $o-opacity-muted);
     }
 }
 
