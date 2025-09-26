@@ -456,6 +456,16 @@ class ProductProduct(models.Model):
                 for ptav in product.product_template_attribute_value_ids
             ))
 
+    @api.constrains('weight')
+    def _check_positive_weight(self):
+        if any(p.weight < 0 for p in self):
+            raise ValidationError(_('You can not set negative weight.'))
+
+    @api.constrains('volume')
+    def _check_positive_volume(self):
+        if any(p.volume < 0 for p in self):
+            raise ValidationError(_('You can not set negative volume.'))
+
     def _load_records_write(self, values):
         import_attribute_values = values.get('import_attribute_values', '')
         if not import_attribute_values:
