@@ -8,7 +8,7 @@ import {
 export const comboModels = {
     ProductCombo,
     ProductComboItem,
-    Product
+    Product,
 }
 
 export function defineComboModels() {
