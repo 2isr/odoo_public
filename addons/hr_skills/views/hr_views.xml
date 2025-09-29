@@ -6,7 +6,7 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_filter"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='job_id']" position="after">
+            <xpath expr="//field[@name='job_title']" position="after">
                 <field name="employee_skill_ids"/>
                 <field name="resume_line_ids" string="Resume" filter_domain="
                     ['|',
@@ -24,7 +24,7 @@
         <field name="model">hr.employee.public</field>
         <field name="inherit_id" ref="hr.hr_employee_public_view_search"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='job_id']" position="after">
+            <xpath expr="//field[@name='job_title']" position="after">
                 <field name="employee_skill_ids"/>
                 <field name="resume_line_ids" string="Resume" filter_domain="
                     ['|',
