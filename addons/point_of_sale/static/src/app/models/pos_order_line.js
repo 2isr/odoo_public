@@ -234,7 +234,6 @@ export class PosOrderline extends PosOrderlineAccounting {
             quantity = -Math.abs(quantity);
         }
 
-        this.order_id.assertEditable();
         const quant =
             typeof quantity === "number" ? quantity : parseFloat("" + (quantity ? quantity : 0));
 
