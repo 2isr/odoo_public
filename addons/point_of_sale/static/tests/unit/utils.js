@@ -9,7 +9,7 @@ import { expect } from "@odoo/hoot";
 
 const { DateTime } = luxon;
 
-export const setupPosEnv = async () => {
+export const setupPosEnv = async (opts = { setupCashier: true }) => {
     // Do not change these variables, they are in accordance with the demo data
     odoo.pos_session_id = 1;
     odoo.pos_config_id = 1;
@@ -23,7 +23,9 @@ export const setupPosEnv = async () => {
 
     await makeDialogMockEnv();
     const store = getService("pos");
-    store.setCashier(store.user);
+    if (opts.setupCashier) {
+        store.setCashier(store.user);
+    }
     return store;
 };
 
@@ -45,6 +47,7 @@ export const getFilledOrder = async (store, data = {}, paid = false, refund = fa
             amount_total: 185,
             state: "paid",
         });
+        order.refunded_order_id = refundOrder;
         refund1 = store.models["pos.order.line"].create({
             product_id: product1.product_variant_ids[0],
             price_unit: product1.list_price,
