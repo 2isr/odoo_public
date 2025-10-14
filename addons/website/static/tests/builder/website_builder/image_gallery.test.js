@@ -160,6 +160,9 @@ test("Change gallery layout when images have a link", async () => {
         "http://odoo.com",
         { confirm: false }
     );
+    // Commit should happen on Enter, but doesn't in this context, so we
+    // trigger blur instead.
+    await contains("[data-label='Your URL'] span").click();
     expect(":iframe section a[href='http://odoo.com'] > img[data-index='1']").toHaveCount(1);
 
     await contains("[data-label='Mode'] .dropdown-toggle").click();
