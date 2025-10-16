@@ -84,6 +84,7 @@ export class CustomerDisplayPosAdapter {
         return {
             ...qrPaymentData,
             isCustomerDisplay: true,
+            footer: false,
         };
     }
 }
