@@ -1,6 +1,7 @@
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { url } from "@web/core/utils/urls";
+import { Deferred } from "@web/core/utils/concurrency";
 
 export class SoundEffects {
     /**
@@ -30,8 +31,8 @@ export class SoundEffects {
     }
 
     /**
-     * @param {String} param0 soundEffectName
-     * @param {Object} param1
+     * @param {String} soundEffectName
+     * @param {Object} [param1]
      * @param {boolean} [param1.loop] true if we want to make the audio loop, will only stop if stop() is called
      * @param {float} [param1.volume] the volume percentage in decimal to play this sound.
      *   If not provided, uses the default volume of this sound effect.
@@ -44,19 +45,35 @@ export class SoundEffects {
         if (!soundEffect) {
             return;
         }
-        if (!soundEffect.audio) {
-            const audio = new browser.Audio();
-            const ext = audio.canPlayType("audio/ogg; codecs=vorbis") ? ".ogg" : ".mp3";
-            audio.src = url(soundEffect.path + ext);
-            soundEffect.audio = audio;
-        }
-        if (!soundEffect.audio.paused) {
-            soundEffect.audio.pause();
-        }
-        soundEffect.audio.currentTime = 0;
-        soundEffect.audio.loop = loop;
-        soundEffect.audio.volume = volume ?? soundEffect.defaultVolume ?? 1;
-        Promise.resolve(soundEffect.audio.play()).catch(() => {});
+        const controller = new AbortController();
+        /**
+         * Wait in queue just in case the lock opened early due to a crash, this can happen
+         * if the tab that gets the lock is not allowed to play audio.
+         */
+        setTimeout(() => controller.abort(), 800);
+        navigator.locks
+            .request(soundEffectName, { signal: controller.signal }, async () => {
+                if (!soundEffect.audio) {
+                    const audio = new browser.Audio();
+                    const ext = audio.canPlayType("audio/ogg; codecs=vorbis") ? ".ogg" : ".mp3";
+                    audio.src = url(soundEffect.path + ext);
+                    soundEffect.audio = audio;
+                }
+                const lockTime = new Deferred();
+                setTimeout(lockTime.resolve, 1000);
+                if (!soundEffect.audio.paused) {
+                    if (loop && soundEffect.audio.loop) {
+                        await lockTime;
+                        return;
+                    }
+                    soundEffect.audio.pause();
+                }
+                soundEffect.audio.currentTime = 0;
+                soundEffect.audio.loop = loop;
+                soundEffect.audio.volume = volume ?? soundEffect.defaultVolume ?? 1;
+                await Promise.allSettled([Promise.resolve(soundEffect.audio.play()), lockTime]);
+            })
+            .catch(() => {});
     }
     /**
      * Resets the audio to the start of the track and pauses it.
