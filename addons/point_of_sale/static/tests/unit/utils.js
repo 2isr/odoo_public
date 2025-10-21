@@ -38,29 +38,29 @@ export const getFilledOrder = async (store, data = {}, paid = false, refund = fa
 
     if (refund) {
         order.is_refund = true;
-        const refundOrder = store.models["pos.order"].create({
+        const refundedOrder = store.models["pos.order"].create({
             id: `refund_${order.id}`,
-            name: `Refund of ${order.name}`,
+            name: `Refund by ${order.name}`,
             pos_session_id: store.session,
             pos_config_id: store.config,
             amount_paid: 185,
             amount_total: 185,
             state: "paid",
         });
-        order.refunded_order_id = refundOrder;
+        order.refunded_order_id = refundedOrder;
         refund1 = store.models["pos.order.line"].create({
             product_id: product1.product_variant_ids[0],
             price_unit: product1.list_price,
-            order_id: refundOrder,
+            order_id: refundedOrder,
             qty: 3,
         });
         refund2 = store.models["pos.order.line"].create({
             product_id: product2.product_variant_ids[0],
             price_unit: product2.list_price,
-            order_id: refundOrder,
+            order_id: refundedOrder,
             qty: 2,
         });
-        refundOrder.recomputeOrderData();
+        refundedOrder.recomputeOrderData();
     }
     const date = DateTime.now();
     order.write_date = date;
