@@ -224,7 +224,7 @@ class MailMessage(models.Model):
     def _compute_linked_message_ids(self):
         """ Compute the linked messages from the body of the message."""
         message_ids_by_message = defaultdict(list)
-        for message in self:
+        for message in self.sudo():
             if tools.is_html_empty(message.body):
                 continue
             str_ids = html.fromstring(message.body).xpath(
@@ -738,24 +738,10 @@ class MailMessage(models.Model):
                     message.sudo().write({'tracking_value_ids': tracking_values_cmd})
 
             if message._is_thread_message(vals=values) and (values.get('message_type') or self.message_type) != 'user_notification':
+                # keep the res_id in cache because invalidating the document will remove it
                 message._invalidate_documents(values.get('model'), values.get('res_id'))
 
         return messages
-
-    def read(self, fields=None, load='_classic_read'):
-        """ Override to explicitely call check_access(), that is not called
-            by the ORM. It instead directly fetches ir.rules and apply them. """
-        self.check_access('read')
-        return super().read(fields=fields, load=load)
-
-    def fetch(self, field_names=None):
-        # This freaky hack is aimed at reading data without the overhead of
-        # checking that "self" is accessible, which is already done above in
-        # methods read() and _search(). It reproduces the existing behavior
-        # before the introduction of method fetch(), where the low-lever
-        # reading method _read() did not enforce any actual permission.
-        self = self.sudo()
-        return super().fetch(field_names)
 
     def write(self, vals):
         record_changed = 'model' in vals or 'res_id' in vals
@@ -1316,7 +1302,8 @@ class MailMessage(models.Model):
         for partner, messages in messages_per_partner.items():
             if user := partner.main_user_id:
                 store = Store(bus_channel=user)
-                messages.with_user(user)._message_notifications_to_store(store)
+                user_messages = messages.with_user(user)._filtered_access('read')
+                user_messages._message_notifications_to_store(store)
                 store.bus_send()
 
     def _bus_channel(self):

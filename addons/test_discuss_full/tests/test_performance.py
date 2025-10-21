@@ -93,6 +93,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - search discuss_channel (member_domain)
     #       - search discuss_channel (pinned_member_domain)
     #   34: channel _to_store_defaults:
+    #       - read mail.message model for get_annotatable models and check access
     #       - read group member (prefetch _compute_self_member_id from _compute_is_member)
     #       - read group member (_compute_invited_member_ids)
     #       - search discuss_channel_rtc_session
@@ -153,7 +154,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - fetch discuss_call_history
     #       - search mail_tracking_value
     #       - _compute_rating_stats
-    _query_count_discuss_channels = 62
+    _query_count_discuss_channels = 63
 
     def setUp(self):
         super().setUp()
