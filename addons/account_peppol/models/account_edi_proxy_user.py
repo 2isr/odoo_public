@@ -138,13 +138,19 @@ class Account_Edi_Proxy_ClientUser(models.Model):
         :return: the created move (if any)
         """
         self.ensure_one()
+<<<<<<< 57e265c482733029b33c75c1ec99b808c1b17055
         journal = journal or self.company_id.peppol_purchase_journal_id
+||||||| 59783b14e2a8a9e497bb53e8db50c97c3620dfb1
+        journal = self.company_id.peppol_purchase_journal_id
+=======
+        journal, move_type = self._peppol_get_import_journal_and_move_type(attachment)
+>>>>>>> 86f4671bfbd2a3a28afff6a10220465eee4690ce
         if not journal:
             return {}
 
         move = self.env['account.move'].create({
             'journal_id': journal.id,
-            'move_type': 'in_invoice',
+            'move_type': move_type,
             'peppol_move_state': peppol_state,
             'peppol_message_uuid': uuid,
         })
@@ -163,7 +169,17 @@ class Account_Edi_Proxy_ClientUser(models.Model):
         attachment.write({'res_model': 'account.move', 'res_id': move.id})
         return {'uuid': uuid, 'move': move}
 
+<<<<<<< 57e265c482733029b33c75c1ec99b808c1b17055
     def _peppol_get_new_documents(self, skip_no_journal=False):
+||||||| 59783b14e2a8a9e497bb53e8db50c97c3620dfb1
+    def _peppol_get_new_documents(self):
+=======
+    def _peppol_get_import_journal_and_move_type(self, attachment):
+        self.ensure_one()
+        return self.company_id.peppol_purchase_journal_id, 'in_invoice'
+
+    def _peppol_get_new_documents(self):
+>>>>>>> 86f4671bfbd2a3a28afff6a10220465eee4690ce
         # Context added to not break stable policy: useful to tweak on databases processing large invoices
         job_count = self._context.get('peppol_crons_job_count') or BATCH_SIZE
         need_retrigger = False
