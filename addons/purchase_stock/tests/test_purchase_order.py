@@ -631,7 +631,6 @@ class TestPurchaseOrder(ValuationReconciliationTestCommon):
         po = self.env['purchase.order'].create(po_vals)
         po.button_confirm()
 
-        # one delivery, one receipt
         self.assertEqual(len(po.picking_ids), 1)
         self.assertEqual(po.picking_ids.picking_type_id.code, 'outgoing')
         po.picking_ids.button_validate()
