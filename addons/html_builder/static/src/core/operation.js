@@ -18,12 +18,22 @@ import { Mutex } from "@web/core/utils/concurrency";
  * @property {Boolean} [shouldInterceptClick=false] whether clicking while the
  *   loading screen is present should retarget the click at the end of the
  *   loading time.
+ * @property {Boolean} [canTimeout=true]
+ * @property {Number} [timeout=10000]
  */
 
 export class Operation {
-    constructor(editableDocument = document) {
+    constructor(
+        editableDocument = document,
+        beforeActionCallback = () => {},
+        onTimeoutCallback = () => {}
+    ) {
         this.mutex = new Mutex();
         this.editableDocument = editableDocument;
+        this._beforeActionCallback = beforeActionCallback;
+        this._onTimeoutCallback = onTimeoutCallback;
+        this._lastTimeoutTs = 0;
+        this._currentRollback = null;
     }
 
     /**
@@ -44,6 +54,8 @@ export class Operation {
             withLoadingEffect = true,
             loadingEffectDelay = 500,
             shouldInterceptClick = false,
+            canTimeout = true,
+            timeout = 10000,
         } = {}
     ) {
         this.cancelPrevious?.();
@@ -57,7 +69,7 @@ export class Operation {
                 cancelResolve?.();
                 // Cancel in the mutex to wait for the revert before the next
                 // apply.
-                this.mutex.exec(async () => {
+                this._execWithTimeout(async () => {
                     await cancelPrevious?.();
                 });
             });
@@ -67,42 +79,99 @@ export class Operation {
             cancelResolve = resolve;
         });
 
-        return this.mutex.exec(async () => {
-            if (isCancel) {
-                return;
-            }
-
-            const removeLoadingElement = this.addLoadingElement(
-                withLoadingEffect,
-                loadingEffectDelay,
-                shouldInterceptClick
-            );
-            const applyOperation = async () => {
-                const loadResult = await load();
-
+        return this._execWithTimeout(
+            async () => {
                 if (isCancel) {
                     return;
                 }
-                this.previousLoadResolve = null;
 
-                // Cancel the operation if the iframe has been reloaded
-                // and does not have a browsing context anymore.
-                if (!this.editableDocument.defaultView) {
-                    return;
+                const removeLoadingElement = this.addLoadingElement(
+                    withLoadingEffect,
+                    loadingEffectDelay,
+                    shouldInterceptClick
+                );
+                const applyOperation = async () => {
+                    const loadResult = await load();
+
+                    if (isCancel) {
+                        return;
+                    }
+                    this.previousLoadResolve = null;
+
+                    // Cancel the operation if the iframe has been reloaded
+                    // and does not have a browsing context anymore.
+                    if (!this.editableDocument.defaultView) {
+                        return;
+                    }
+
+                    await fn?.(loadResult);
+                };
+
+                try {
+                    await Promise.race([
+                        Promise.all([cancelLoadPromise, cancelTimePromise]),
+                        applyOperation(),
+                    ]);
+                } finally {
+                    removeLoadingElement();
                 }
+            },
+            { timeout, canTimeout }
+        );
+    }
 
-                await fn?.(loadResult);
-            };
-
-            try {
-                await Promise.race([
-                    Promise.all([cancelLoadPromise, cancelTimePromise]),
-                    applyOperation(),
-                ]);
-            } finally {
-                removeLoadingElement();
+    async _execWithTimeout(action, { timeout, canTimeout } = {}) {
+        const queuedAt = Date.now();
+        return this.mutex.exec(async () => {
+            if (queuedAt <= this._lastTimeoutTs) {
+                return;
             }
+
+            if (!canTimeout) {
+                return action();
+            }
+
+            this._currentRollback = await this._beforeActionCallback();
+
+            let timeoutId;
+            const actionPromise = (async () => {
+                try {
+                    const result = await action();
+                    return { status: "resolved", result };
+                } catch (error) {
+                    return { status: "rejected", error };
+                }
+            })();
+            const timeoutPromise = new Promise((resolve) => {
+                timeoutId = setTimeout(() => resolve({ status: "timeout" }), timeout);
+            });
+
+            const winner = await Promise.race([actionPromise, timeoutPromise]);
+            if (timeoutId) {
+                clearTimeout(timeoutId);
+            }
+
+            if (winner.status === "timeout") {
+                this._registerTimeout();
+                return;
+            }
+
+            this._currentRollback = null;
+            if (winner.status === "resolved") {
+                return winner.result;
+            }
+            throw winner.error;
         });
+    }
+
+    _registerTimeout() {
+        this._lastTimeoutTs = Date.now();
+        this._onTimeoutCallback(this._currentRollback);
+        this._currentRollback = null;
+    }
+
+    hasTimedOut() {
+        return this._lastTimeoutTs !== 0;
     }
 
     /**

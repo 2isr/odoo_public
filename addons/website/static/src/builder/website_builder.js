@@ -160,13 +160,39 @@ export class WebsiteBuilder extends Component {
     }
 
     async save() {
+        if (this.editor.shared.operation.hasTimedOut()) {
+            const shouldContinue = await new Promise((resolve) => {
+                let handled = false;
+                const finalize = (value) => {
+                    if (!handled) {
+                        handled = true;
+                        resolve(value);
+                    }
+                };
+                this.dialog.add(ConfirmationDialog, {
+                    title: _t("Corrupted content"),
+                    body: _t(
+                        "This page may be corrupted if you save these changes. Are you sure you want to continue?"
+                    ),
+                    confirmLabel: _t("Save anyway"),
+                    confirmClass: "btn-danger",
+                    confirm: () => finalize(true),
+                    cancel: () => finalize(false),
+                    dismiss: () => finalize(false),
+                });
+            });
+            if (!shouldContinue) {
+                return;
+            }
+        }
+
         // TODO: handle the urgent save and the fail of the save operation
         await this.editor.shared.operation.next(
             async () => {
                 await this.editor.shared.savePlugin.save();
                 this.props.builderProps.closeEditor();
             },
-            { withLoadingEffect: false }
+            { withLoadingEffect: false, canTimeout: false }
         );
     }
 

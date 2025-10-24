@@ -62,6 +62,7 @@ export class BuilderAction {
         this.preview ??= this.reload ? false : true;
         this.withLoadingEffect ??= true;
         this.loadOnClean ??= false;
+        this.canTimeout ??= !this.has("load");
     }
 
     /**
