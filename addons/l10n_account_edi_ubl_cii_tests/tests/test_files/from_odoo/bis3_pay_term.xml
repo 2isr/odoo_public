@@ -11,6 +11,7 @@
     <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
     <cbc:Note>test narration</cbc:Note>
     <cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>
+    <cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>
     <cbc:BuyerReference>ref_partner_2</cbc:BuyerReference>
     <cac:OrderReference>
         <cbc:ID>ref_move</cbc:ID>
@@ -116,7 +117,7 @@
     </cac:PaymentTerms>
     <cac:AllowanceCharge>
         <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
-        <cbc:AllowanceChargeReasonCode>66</cbc:AllowanceChargeReasonCode>
+        <cbc:AllowanceChargeReasonCode>64</cbc:AllowanceChargeReasonCode>
         <cbc:AllowanceChargeReason>Conditional cash/payment discount</cbc:AllowanceChargeReason>
         <cbc:Amount currencyID="USD">4.00</cbc:Amount>
         <cac:TaxCategory>
@@ -129,7 +130,7 @@
     </cac:AllowanceCharge>
     <cac:AllowanceCharge>
         <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
-        <cbc:AllowanceChargeReasonCode>66</cbc:AllowanceChargeReasonCode>
+        <cbc:AllowanceChargeReasonCode>64</cbc:AllowanceChargeReasonCode>
         <cbc:AllowanceChargeReason>Conditional cash/payment discount</cbc:AllowanceChargeReason>
         <cbc:Amount currencyID="USD">48.00</cbc:Amount>
         <cac:TaxCategory>
@@ -189,6 +190,9 @@
                 </cac:TaxScheme>
             </cac:TaxCategory>
         </cac:TaxSubtotal>
+    </cac:TaxTotal>
+    <cac:TaxTotal>
+        <cbc:TaxAmount currencyID="EUR">252.84</cbc:TaxAmount>
     </cac:TaxTotal>
     <cac:LegalMonetaryTotal>
         <cbc:LineExtensionAmount currencyID="USD">2600.00</cbc:LineExtensionAmount>
