@@ -269,13 +269,13 @@ class EventTrackController(http.Controller):
         global_time_slots_by_day = dict((day, {}) for day in days)
         for day, time_slots in time_slots_by_day.items():
             start_time_slot = min(time_slots['start'])
-            end_time_slot = max(time_slots['end'])
             next_day = (start_time_slot + timedelta(days=1)).replace(hour=0, minute=0, second=0)
+            end_time_slot = min(max(time_slots['end']), next_day)
 
             time_slots_count = int(((end_time_slot - start_time_slot).total_seconds() / 3600) * 4)
             current_time_slot = start_time_slot
             for _i in range(0, time_slots_count + 1):
-                global_time_slots_by_day[day][current_time_slot] = tracks_by_rounded_times.get(current_time_slot, {}) if current_time_slot < next_day else {}
+                global_time_slots_by_day[day][current_time_slot] = tracks_by_rounded_times.get(current_time_slot, {}) if current_time_slot < end_time_slot else {}
                 global_time_slots_by_day[day][current_time_slot]['formatted_time'] = self._get_locale_time(current_time_slot, lang_code)
                 current_time_slot = current_time_slot + timedelta(minutes=15)
 
@@ -319,23 +319,25 @@ class EventTrackController(http.Controller):
         Also return a set of all the time slots
         """
         start_date = fields.Datetime.from_string(track.date).replace(tzinfo=pytz.utc).astimezone(local_tz)
-        track_start_time_slot = start_time_slot = self.time_slot_rounder(start_date, 15)
-        end_datetime = self.time_slot_rounder(start_time_slot + timedelta(hours=(track.duration or 0.25)), 15)
-        time_slots_count = int(((end_datetime - start_time_slot).total_seconds() / 3600) * 4)
+        track_start = day_start = self.time_slot_rounder(start_date, 15)
+        track_end = self.time_slot_rounder(day_start + timedelta(hours=(track.duration or 0.25)), 15)
+        total_slot_count = int(((track_end - day_start).total_seconds() / 3600) * 4)
 
-        time_slots_by_day_start_time = {start_time_slot: 0}
-        next_day = (start_time_slot + timedelta(days=1)).date()
-        for i in range(0, time_slots_count):
+        slot_starts_by_day = {day_start: 0}
+        next_day = (day_start + timedelta(days=1)).date()
+        slot_end = track_start - timedelta(minutes=15)
+
+        for i in range(0, total_slot_count):
             # If the new time slot is still on the current day
-            time_slots = track_start_time_slot + timedelta(minutes=15 * i)
-            if time_slots.date() < next_day:
-                time_slots_by_day_start_time[start_time_slot] += 1
+            slot_end += timedelta(minutes=15)
+            if slot_end.date() < next_day:
+                slot_starts_by_day[day_start] += 1
             else:
-                start_time_slot = time_slots
-                time_slots_by_day_start_time[start_time_slot] = 1
+                day_start = slot_end
+                slot_starts_by_day[day_start] = 1
                 next_day += timedelta(days=1)
 
-        return time_slots_by_day_start_time
+        return slot_starts_by_day
 
     def _get_occupied_cells(self, track, start_time_slot, rowspan, locations, local_tz):
         """
