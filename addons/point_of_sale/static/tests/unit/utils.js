@@ -60,7 +60,6 @@ export const getFilledOrder = async (store, data = {}, paid = false, refund = fa
             order_id: refundedOrder,
             qty: 2,
         });
-        refundedOrder.recomputeOrderData();
     }
     const date = DateTime.now();
     order.write_date = date;
@@ -88,8 +87,7 @@ export const getFilledOrder = async (store, data = {}, paid = false, refund = fa
     );
 
     if (paid) {
-        order.recomputeOrderData();
-        const amountTotal = order.getTotalWithTax();
+        const amountTotal = order.priceIncl;
         order.state = "paid";
 
         store.models["pos.payment"].create({
@@ -99,7 +97,6 @@ export const getFilledOrder = async (store, data = {}, paid = false, refund = fa
         });
     }
 
-    order.recomputeOrderData();
     store.addPendingOrder([order.id]);
     return order;
 };
