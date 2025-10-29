@@ -350,39 +350,39 @@ class AccountMove(models.Model):
 
         for grouping_key, values in have_vat_afip_code_aggregated_tax_details.items():
             if grouping_key['have_vat_afip_code']:
-                res['vat_amount'] = values['tax_amount']
+                res['vat_amount'] = values['tax_amount_currency']
             else:
-                res['not_vat_taxes_amount'] = values['tax_amount']
+                res['not_vat_taxes_amount'] = values['tax_amount_currency']
 
         for grouping_key, values in have_vat_afip_not_012_aggregated_tax_details.items():
             if grouping_key['have_vat_afip_not_012']:
-                res['vat_taxable_amount'] = values['base_amount']
+                res['vat_taxable_amount'] = values['base_amount_currency']
 
         for grouping_key, values in vat_afip_code_aggregated_tax_details.items():
             if grouping_key['vat_afip_code'] == '2':
-                res['vat_exempt_base_amount'] = values['base_amount']
+                res['vat_exempt_base_amount'] = values['base_amount_currency']
             elif grouping_key['vat_afip_code'] == '1':
-                res['vat_untaxed_base_amount'] = values['base_amount']
+                res['vat_untaxed_base_amount'] = values['base_amount_currency']
 
         for grouping_key, values in tribute_afip_code_aggregated_tax_details.items():
             if grouping_key['tribute_afip_code'] == '07':
-                res['iibb_perc_amount'] = values['tax_amount']
+                res['iibb_perc_amount'] = values['tax_amount_currency']
             elif grouping_key['tribute_afip_code'] == '08':
-                res['mun_perc_amount'] = values['tax_amount']
+                res['mun_perc_amount'] = values['tax_amount_currency']
             elif grouping_key['tribute_afip_code'] == '04':
-                res['intern_tax_amount'] = values['tax_amount']
+                res['intern_tax_amount'] = values['tax_amount_currency']
             elif grouping_key['tribute_afip_code'] == '99':
-                res['other_taxes_amount'] = values['tax_amount']
+                res['other_taxes_amount'] = values['tax_amount_currency']
             elif grouping_key['tribute_afip_code'] == '06':
-                res['vat_perc_amount'] = values['tax_amount']
+                res['vat_perc_amount'] = values['tax_amount_currency']
 
         for grouping_key, values in in_profits_group_aggregated_tax_details.items():
             if grouping_key['in_profits_group']:
-                res['profits_perc_amount'] = values['tax_amount']
+                res['profits_perc_amount'] = values['tax_amount_currency']
 
         for grouping_key, values in tribute_09_non_profit_aggregated_tax_details.items():
             if grouping_key['tribute_09_non_profit']:
-                res['tribute_09_non_profit'] = values['tax_amount']
+                res['tribute_09_non_profit'] = values['tax_amount_currency']
 
         if self.l10n_latam_document_type_id.l10n_ar_letter == 'C':
             res['vat_taxable_amount'] = self.amount_untaxed
