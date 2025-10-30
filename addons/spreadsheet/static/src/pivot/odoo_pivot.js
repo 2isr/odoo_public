@@ -415,6 +415,11 @@ export class OdooPivot {
         return { value, format };
     }
 
+    getPivotRowGroupName(groupByIndex) {
+        const rowDimension = this.definition.rows[groupByIndex];
+        return { value: rowDimension?.displayName || "" };
+    }
+
     //--------------------------------------------------------------------------
     // Odoo specific
     //--------------------------------------------------------------------------
