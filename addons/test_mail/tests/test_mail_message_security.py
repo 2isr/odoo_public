@@ -207,15 +207,31 @@ class TestMailMessageAccess(MessageAccessCommon):
         """ Test '_get_mail_message_access' support """
         record = self.env['mail.test.access.custo'].with_user(self.user_employee).create({'name': 'Open'})
         for user in self.user_employee + self.user_portal:
-            _message = record.message_post(
-                body='A message',
-                subtype_id=self.env.ref('mail.mt_comment').id,
-            )
+            with self.subTest(user_name=user.name):
+                _message = record.with_user(user).message_post(
+                    body='A message',
+                    subtype_id=self.env.ref('mail.mt_comment').id,
+                )
         # lock -> see '_get_mail_message_access'
         record.write({'is_locked': True})
+        record.invalidate_model()
         for user in self.user_employee + self.user_portal:
-            with self.assertRaises(AccessError):
-                _message_portal = record.with_user(self.user_portal).message_post(
+            with self.subTest(user_name=user.name):
+                with self.assertRaises(AccessError):
+                    _message = record.with_user(user).message_post(
+                        body='Another portal message',
+                        subtype_id=self.env.ref('mail.mt_comment').id,
+                    )
+        # readonly -> "read" access sufficient on unlocked records, see '_get_mail_message_access'
+        record.sudo().write({'is_locked': False, 'is_readonly': True})
+        record.invalidate_model()
+        for user in self.user_employee + self.user_portal:
+            with self.subTest(user_name=user.name):
+                # cannot write
+                with self.assertRaises(AccessError):
+                    record.with_user(user).write({'name': 'Can Update'})
+                # can post
+                _message = record.with_user(user).message_post(
                     body='Another portal message',
                     subtype_id=self.env.ref('mail.mt_comment').id,
                 )
@@ -426,6 +442,29 @@ class TestMailMessageAccess(MessageAccessCommon):
                     msg.with_user(self.user_employee).read(['body'])
                 if msg_vals:
                     msg.write(original_vals)
+
+    def test_access_read_customized(self):
+        """ Test '_get_mail_message_access' support """
+        records = self.env['mail.test.access.custo'].with_user(self.user_admin).create([
+            {'name': 'Open'},
+            {'name': 'Open RO', 'is_readonly': True},
+            {'is_locked': True, 'name': 'Locked'},
+        ])
+        messages_all = self.env['mail.message']
+        for record in records:
+            messages_all += record.with_user(self.user_admin).message_post(
+                body=f'AnchorForTest / A message from {self.user_admin.name}',
+                subtype_id=self.env.ref('mail.mt_comment').id,
+            )
+        # lock -> see '_get_mail_message_access', cannot read locked message
+        # without write access, with is not granted for employees
+        with self.assertRaises(AccessError):  # write access not granted on locked
+            messages_all.with_user(self.user_employee).read(['subject'])
+        messages_all[0].with_user(self.user_employee).read(['subject'])
+        messages_all[1].with_user(self.user_employee).read(['subject'])  # can read message of readonly
+        with self.assertRaises(AccessError):  # no write access at all
+            messages_all.with_user(self.user_portal).read(['subject'])
+        messages_all.with_user(self.user_admin).read(['subject'])
 
     def test_access_read_portal(self):
         """ Read access check for portal users """
