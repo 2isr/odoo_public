@@ -3,36 +3,35 @@
 
 <!-- Channels sub-template: header -->
 <template id="course_nav" name="Course Navigation Header">
-    <div t-attf-class="o_wslides_course_nav #{'mt-4 mb-3' if opt_course_cover_inside else ''}">
+    <div t-attf-class="o_wslides_course_nav #{'my-3' if opt_course_cover_inside or slide else ''}">
         <div class="container">
-            <nav aria-label="breadcrumb" class="col-md-8 d-none d-md-flex">
+            <nav aria-label="breadcrumb">
                 <ol class="breadcrumb flex-nowrap bg-transparent mb-0 ps-0 py-0 overflow-hidden">
                     <li class="breadcrumb-item flex-shrink-0">
                         <a href="/slides" title="Courses">Courses</a>
                     </li>
-                    <t t-set="breadcrumb_class" t-value="'breadcrumb-item text-truncate %s' % ('fw-bold' if not slide else '')" />
                     <li class="breadcrumb-item">
                         <a t-if="invite_preview" t-attf-href="/slides/#{channel.id}?#{keep_query('invite_hash', 'invite_partner_id')}" class="text-truncate d-block"><span t-out="channel.name" t-att-title="channel.name"/></a>
                         <a t-else="" t-att-href="'/slides/%s' % slug(channel)" class="text-truncate d-block"><span t-out="channel.name" t-att-title="channel.name"/></a>
                     </li>
-                    <li t-att-class="breadcrumb_class" t-if="search_category">
+                    <li t-if="search_category" class="breadcrumb-item">
                         <a t-if="invite_preview" t-attf-href="/slides/#{channel.id}/category/#{search_category.id}?#{keep_query('invite_hash', 'invite_partner_id')}" aria-current='page'><span t-out="search_category.name" t-att-title="search_category.name"/></a>
                         <a t-else="" t-attf-href="/slides/#{slug(channel)}/category/#{slug(search_category)}" aria-current='page'><span t-out="search_category.name" t-att-title="search_category.name"/></a>
                     </li>
-                    <li t-att-class="breadcrumb_class" t-if="search_tag">
+                    <li t-if="search_tag" class="breadcrumb-item">
                         <a t-att-href="'/slides/%s/tag/%s' % (slug(channel), slug(search_tag))" aria-current='page'><span t-out="search_tag.name" t-att-title="search_tag.name"/></a>
                     </li>
-                    <li t-att-class="breadcrumb_class" t-if="search_uncategorized">
+                    <li t-if="search_uncategorized" class="breadcrumb-item">
                         <a t-if="invite_preview" t-attf-href="/slides/#{channel.id}?uncategorized=1&amp;#{keep_query('invite_hash', 'invite_partner_id')}" aria-current='page' title="Uncategorized">Uncategorized</a>
                         <a t-else="" t-attf-href="/slides/#{slug(channel)}?uncategorized=1" aria-current='page' title="Uncategorized">Uncategorized</a>
                     </li>
-                    <li t-att-class="breadcrumb_class" t-if="search_slide_category">
+                    <li t-if="search_slide_category" class="breadcrumb-item">
                         <a t-att-href="'/slides/%s?slide_category=%s' % (slug(channel), search_slide_category)" aria-current='page'>
                             <span t-out="slide_categories.get('search_slide_category', '-')" t-att-title="slide_categories.get('search_slide_category', '-')"/>
                         </a>
                     </li>
-                    <li t-if="slide" class="breadcrumb-item text-truncate fw-bold">
-                        <a t-att-href="'/slides/slide/%s' % slug(slide)"><span t-out="slide.name" t-att-title="slide.name"/></a>
+                    <li t-if="slide" class="breadcrumb-item active">
+                        <span t-out="slide.name" t-att-title="slide.name"/>
                     </li>
                 </ol>
             </nav>
@@ -536,10 +535,8 @@
     <div class="o_wslides_promoted_slide">
         <a t-if="not invite_preview and (slide_promoted.is_preview or channel.is_member or is_slides_publisher)"
             t-attf-href="/slides/slide/#{slug(slide_promoted)}#{query_string}"
-            class="card oe_img_bg h-100 justify-content-end shadow-sm border-0 mt-3 mb-4 p-3 pt-5 text-white text-decoration-none transition-base"
-            t-attf-style="background-image: url('#{website.image_url(slide_promoted, 'image_1920')}')"
+            class="card oe_img_bg h-100 justify-content-end bg-light border-0 mt-3 mb-4 p-3 pt-5 text-decoration-none transition-base"
         >
-            <div class="o_we_bg_filter o_wslides_background_gradient"/>
             <div>
                 <span class="badge text-bg-primary">Promoted content</span>
                 <h3 class="mt-3" t-field="slide_promoted.name"/>
