@@ -383,6 +383,7 @@ patch(PosStore.prototype, {
         ) {
             this.navigate("FloorScreen");
         }
+        return orderIsDeleted;
     },
     async closingSessionNotification(data) {
         await super.closingSessionNotification(...arguments);
