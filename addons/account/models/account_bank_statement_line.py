@@ -312,6 +312,9 @@ class AccountBankStatementLine(models.Model):
                 # The journal entry seems reconciled.
                 st_line.is_reconciled = True
 
+            if st_line.line_ids and st_line.is_reconciled and st_line.journal_id.type == 'cash':
+                st_line.move_id._hash_moves()
+
     # -------------------------------------------------------------------------
     # CONSTRAINT METHODS
     # -------------------------------------------------------------------------
