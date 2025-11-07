@@ -23,6 +23,7 @@ from . import product_template_attribute_value
 from . import res_company
 from . import res_config_settings
 from . import res_partner
+from . import website_checkout_alert_mixin  # Dependency of sale.order and sale.order.line
 from . import sale_order
 from . import sale_order_line
 from . import theme_utils
