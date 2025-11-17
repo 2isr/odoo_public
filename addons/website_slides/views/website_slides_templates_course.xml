@@ -5,7 +5,8 @@
 <template id="course_nav" name="Course Navigation Header">
     <div t-attf-class="o_wslides_course_nav #{'my-3' if opt_course_cover_inside or slide else ''}">
         <div class="container">
-            <nav aria-label="breadcrumb">
+            <a href="/slides" class="o_wslides_back d-lg-none flex-shrink-0"><i class="oi oi-chevron-left me-1"/>Back to Courses</a>
+            <nav aria-label="breadcrumb" class="d-none d-lg-block">
                 <ol class="breadcrumb flex-nowrap bg-transparent mb-0 ps-0 py-0 overflow-hidden">
                     <li class="breadcrumb-item flex-shrink-0">
                         <a href="/slides" title="Courses">Courses</a>
@@ -57,13 +58,13 @@
         <div id="wrap" t-attf-class="wrap mt-0">
             <div class="oe_structure oe_empty">
                 <t t-if="opt_course_cover_overlap" t-call="website.record_cover" _record="channel" use_filters="True" use_size="True" use_text_align="True">
-                    <div class="o_wslides_course_header position-relative container">
+                    <div class="o_wslides_course_header position-relative container d-flex flex-column flex-grow-1 pt-4">
                         <t t-call="website_slides.course_nav"/>
 
-                        <div class="d-flex flex-column">
+                        <div class="d-flex flex-column my-auto mw-lg-75 mw-xxl-50">
                             <h1 class="h2" t-field="channel.name"/>
                             <div class="lead" t-field="channel.description"/>
-                            <div class="d-flex flex-column justify-content-center h5 flex-grow-1 mb-md-5 o_not_editable" t-if="channel.allow_comment">
+                            <div class="d-flex flex-column justify-content-center h5 flex-grow-1 o_not_editable" t-if="channel.allow_comment">
                                 <t t-call="portal_rating.rating_stars_static_popup_composer">
                                     <t t-set="rating_avg" t-value="rating_avg"/>
                                     <t t-set="rating_count" t-value="rating_count"/>
@@ -152,9 +153,7 @@
                                         </a> to browse preview content and enroll.
                                     </div>
                                     <!-- Featured lesson  -->
-                                    <t t-if="channel.promote_strategy != 'none'">
-                                        <t t-call="website_slides.course_promoted_slide"/>
-                                    </t>
+                                    <t t-if="channel.promote_strategy != 'none' and channel.channel_type == 'documentation'" t-call="website_slides.course_promoted_slide"/>
                                     <t t-call="website_slides.course_slides_list"/>
                                 </div>
                                 <div t-if="channel.allow_comment" t-att-class="'tab-pane fade %s' % ('show active' if active_tab == 'review' else '')" id="review" role="tabpanel" aria-labelledby="review-tab">

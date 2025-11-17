@@ -50,6 +50,7 @@ $line-height-truncate: 1.5em;
 }
 
 .o_wslides_body {
+    --o_wslides-main-offset: #{-$nav-link-padding-y * 2 - $font-size-base - $spacer - $btn-padding-y};
 
     .o_wslides_nav_button.disabled {
         // show the "not-allowed" cursor while keeping the disabled style
@@ -233,7 +234,7 @@ $line-height-truncate: 1.5em;
 
     &:not(.o_wslides_course_cover_inside) {
         min-height: 70vh;
-        margin-top: -$nav-link-padding-y * 2 - $font-size-base - $spacer - $btn-padding-y;
+        margin-top: var(--o_wslides-main-offset);
 
         .o_wslides_nav_tabs {
             --nav-link-color: #{rgba(white, $o-opacity-muted)};
@@ -264,6 +265,8 @@ $line-height-truncate: 1.5em;
     .breadcrumb-item a, .o_wslides_back:hover, .breadcrumb-item + .breadcrumb-item::before {
         color: rgba(white, $o-opacity-muted);
     }
+
+    padding-bottom: calc(1.5rem - var(--o_wslides-main-offset));
 }
 
 
