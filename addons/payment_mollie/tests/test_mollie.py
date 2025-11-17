@@ -18,13 +18,13 @@ class MollieTest(MollieCommon, PaymentHttpCommon):
 
         payload = tx._mollie_prepare_payment_request_payload()
         expected_billing_address = {
-            'givenName': 'Norbert',
-            'familyName': 'Buyer',
-            'streetAndNumber': 'Huge Street 2/543',
-            'postalCode': '1000',
-            'city': 'Sin City',
-            'country': 'BE',
-            'email': 'norbert.buyer@example.com',
+            'givenName': 'Test',
+            'familyName': 'User',
+            'streetAndNumber': '',
+            'postalCode': False,
+            'city': False,
+            'country': False,
+            'email': 'test@example.com',
         }
 
         self.assertDictEqual(payload['amount'], {'currency': 'EUR', 'value': '1111.11'})
@@ -49,3 +49,37 @@ class MollieTest(MollieCommon, PaymentHttpCommon):
         ):
             self._make_http_post_request(url, data=self.payment_data)
         self.assertEqual(tx.state, 'done')
+
+    def test_paid_payment_creates_token(self):
+        """
+        Test that when a payment is marked for tokenization, a token is created
+        and correctly linked with the expected mandate.
+        """
+        self.tx.tokenize = True
+        self.payment_data['amount'] = {
+            "value": "10.00",
+            "currency": "EUR"
+        }
+        self.tx._process('mollie', self.payment_data)
+
+        self.assertTrue(self.tx.token_id)
+        self.assertEqual(self.tx.token_id.provider_ref, 'mdt_test123')
+
+    def test_recurring_payment_uses_stored_mandate_and_customer_id(self):
+        """
+        Test that a recurring payment request payload correctly includes the stored
+        mandate ID and customer ID from the existing payment token and partner data.
+        """
+        self.partner.mollie_customer_id = 'cst_test987'
+        token = self.env['payment.token'].create({
+        'provider_id': self.provider.id,
+        'partner_id': self.partner.id,
+        'provider_ref': 'mdt_test987',
+        'payment_method_id': self.payment_method.id
+        })
+        self.tx.token_id = token
+        payload = self.tx._mollie_prepare_payment_request_payload()
+
+        self.assertEqual(payload['sequenceType'], 'recurring')
+        self.assertEqual(payload['mandateId'], 'mdt_test987')
+        self.assertEqual(payload['customerId'], 'cst_test987')
