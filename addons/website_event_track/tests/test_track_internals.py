@@ -57,9 +57,13 @@ class TestTrackData(TestEventOnlineCommon):
             local_tz = pytz.timezone(self.event_0.date_tz or 'UTC')
             expected_start_datetime = local_tz.localize(datetime(2025, 1, 11, 11, 0, 0))
             expected_end_datetime = local_tz.localize(datetime(2025, 1, 14, 9, 0, 0))
-            # compare tracks start datetime
+
+            # Check expected track counts for each day
+            expected_tracks_by_days = {datetime(2025, 1, 11).date(): 2, datetime(2025, 1, 12).date(): 1, datetime(2025, 1, 13).date(): 1, datetime(2025, 1, 14).date(): 1}
+            self.assertEqual(track_data['tracks_by_days'], expected_tracks_by_days, 'Track counts for each day')
+            # Compare tracks start datetime
             self.assertEqual(next(iter(all_timeslot[track_start_day.date()].keys())), expected_start_datetime, 'Track start datetime')
-            # compare tracks end datetime
+            # Compare tracks end datetime
             self.assertEqual(list(all_timeslot[track_end_day.date()].keys())[-1], expected_end_datetime, 'Track end datetime')
 
     @users('user_eventmanager')

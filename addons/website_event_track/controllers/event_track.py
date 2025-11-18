@@ -269,7 +269,7 @@ class EventTrackController(http.Controller):
         global_time_slots_by_day = dict((day, {}) for day in days)
         for day, time_slots in time_slots_by_day.items():
             start_time_slot = min(time_slots['start'])
-            next_day = (start_time_slot + timedelta(days=1)).replace(hour=0, minute=0, second=0)
+            next_day = (start_time_slot + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
             end_time_slot = min(max(time_slots['end']), next_day)
 
             time_slots_count = int(((end_time_slot - start_time_slot).total_seconds() / 3600) * 4)
