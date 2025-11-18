@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from odoo.fields import Domain
 from odoo.http import request
 from odoo.addons.mail.controllers.thread import ThreadController
 from odoo.addons.portal.utils import get_portal_partner
@@ -7,17 +8,26 @@ from odoo.addons.portal.utils import get_portal_partner
 
 class PortalThreadController(ThreadController):
 
+    def _should_apply_share_domain(self, *args, only_portal=None, **kwargs):
+        apply_domain = super()._should_apply_share_domain(*args, only_portal=only_portal, **kwargs)
+        return apply_domain or only_portal
+
+    def _get_non_empty_message_domain(self):
+        return Domain(
+            "body", "not in", [False, '<span class="o-mail-Message-edited"></span>']
+        ) | Domain("attachment_ids", "!=", False)
+
     def _get_fetch_domain(self, thread, *args, only_portal=None, **kwargs):
         """Restricts the fetched messages for portal."""
         domain = super()._get_fetch_domain(thread, *args, only_portal=only_portal, **kwargs)
         model = request.env[thread._name]
         if only_portal:
-            domain &= model._fields["website_message_ids"].get_comodel_domain(model)
+            domain = Domain(True if domain is None else domain)
+            domain &= (
+                    self._get_non_empty_message_domain()
+                    & model._fields["website_message_ids"].get_comodel_domain(model)
+            )
         return domain
-
-    def _should_apply_share_domain(self, *args, only_portal=None, **kwargs):
-        apply_domain = super()._should_apply_share_domain(*args, only_portal=only_portal, **kwargs)
-        return apply_domain or only_portal
 
     def _prepare_fetch_context(self, thread, **kwargs):
         if portal_partner := get_portal_partner(
