@@ -856,9 +856,8 @@ class PropertiesDefinition(Field):
 
     REQUIRED_KEYS = ('name', 'type')
     ALLOWED_KEYS = (
-        'name', 'string', 'type', 'comodel', 'default', 'suffix',
-        'selection', 'tags', 'domain', 'view_in_cards', 'fold_by_default',
-        'currency_field'
+        'comodel', 'currency_field', 'default', 'domain', 'fold_by_default', 'name',
+        'selection', 'string', 'suffix', 'tags', 'tracking', 'type', 'view_in_cards',
     )
     # those keys will be removed if the types does not match
     PROPERTY_PARAMETERS_MAP = {
