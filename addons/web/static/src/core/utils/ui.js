@@ -24,13 +24,76 @@ export function closest(elements, targetPos) {
 }
 
 /**
- * rough approximation of a visible element. not perfect (does not take into
- * account opacity = 0 for example), but good enough for our purpose
+ * Returns whether the given element AND all of its parents are not affected by
+ * visbility-hindering properties set by CSS rules, such as:
+ *  - 'visibility' (not "hidden")
+ *  - 'opacity' (greater than 0)
+ *
+ * @param {HTMLElement} el
+ */
+export function isCssVisible(el) {
+    if (el === document || el === window) {
+        return true;
+    }
+    if (!el) {
+        return false;
+    }
+    const style = getComputedStyle(el);
+    if (style.visibility === "hidden" || style.opacity === "0") {
+        return false;
+    }
+    let parent = el.parentNode;
+    if (!parent) {
+        return false;
+    } else if (parent.nodeType === Node.DOCUMENT_FRAGMENT_NODE && parent.host) {
+        parent = parent.host;
+    }
+    return isCssVisible(parent);
+}
+
+/**
+ * Returns whether the given element has a non-null width and height, and whether
+ * it is intersecting with the current view port.
  *
  * @param {Element} el
+ */
+export function isInViewPort(el) {
+    if (el === document || el === window) {
+        return true;
+    }
+    if (!el) {
+        return false;
+    }
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return (
+        width > 0 &&
+        height > 0 &&
+        x > 0 &&
+        y > 0 &&
+        x + width < window.innerWidth &&
+        y + height < window.innerHeight
+    );
+}
+
+/**
+ * Returns whether the given element is visible. By default, only the 'displayed'
+ * properties of the element (i.e. whether it has a width AND a height) are checked.
+ *
+ * If the 'css' option is given, the visibility will also be determined by CSS properties
+ * (i.e. 'opacity' and 'visibility') of the current node and its parents.
+ *
+ * If the 'viewPort' option is given, the visibility will also be determined by
+ * the (at least partial) intersection of the element's DOMRect with the current
+ * view port.
+ *
+ * @param {Element} el
+ * @param {{
+ *  css?: boolean;
+ *  viewPort?: boolean;
+ * }} [options]
  * @returns {boolean}
  */
-export function isVisible(el) {
+export function isVisible(el, options) {
     if (el === document || el === window) {
         return true;
     }
@@ -38,16 +101,22 @@ export function isVisible(el) {
         return false;
     }
     let _isVisible = false;
-    if ("offsetWidth" in el && "offsetHeight" in el) {
+    if (options?.viewPort) {
+        _isVisible = isInViewPort(el);
+    } else if ("offsetWidth" in el && "offsetHeight" in el) {
         _isVisible = el.offsetWidth > 0 && el.offsetHeight > 0;
     } else if ("getBoundingClientRect" in el) {
         // for example, svgelements
         const rect = el.getBoundingClientRect();
         _isVisible = rect.width > 0 && rect.height > 0;
     }
+
+    if (_isVisible && options?.css) {
+        _isVisible = isCssVisible(el);
+    }
     if (!_isVisible && getComputedStyle(el).display === "contents") {
         for (const child of el.children) {
-            if (isVisible(child)) {
+            if (isVisible(child, options)) {
                 return true;
             }
         }

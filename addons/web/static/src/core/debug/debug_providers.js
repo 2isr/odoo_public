@@ -3,6 +3,8 @@ import { registry } from "../registry";
 import { browser } from "../browser/browser";
 import { router } from "../browser/router";
 
+const DEBUG_KEY = "debug";
+
 const commandProviderRegistry = registry.category("command_provider");
 
 commandProviderRegistry.add("debug", {
@@ -33,21 +35,20 @@ commandProviderRegistry.add("debug", {
                 name: _t("Run Unit Tests"),
             });
         } else {
-            const debugKey = "debug";
-            if (options.searchValue.toLowerCase() === debugKey) {
+            if (options.searchValue.toLowerCase() === DEBUG_KEY) {
                 result.push({
                     action() {
                         router.pushState({ debug: "1" }, { reload: true });
                     },
                     category: "debug",
-                    name: `${_t("Activate debug mode")} (${debugKey})`,
+                    name: _t("Activate debug mode (%s)", DEBUG_KEY),
                 });
                 result.push({
                     action() {
                         router.pushState({ debug: "assets" }, { reload: true });
                     },
                     category: "debug",
-                    name: `${_t("Activate debug mode (with assets)")} (${debugKey})`,
+                    name: _t("Activate debug mode (with assets) (%s)", DEBUG_KEY),
                 });
             }
         }
