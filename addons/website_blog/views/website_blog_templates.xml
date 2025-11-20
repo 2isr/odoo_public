@@ -37,8 +37,14 @@ list of filtered posts (by date or tag).
         <t t-set="opt_blog_sidebar_show" t-value="is_view_active('website_blog.opt_blog_sidebar_show')"/>
         <t t-set="opt_posts_loop_show_stats" t-value="is_view_active('website_blog.opt_posts_loop_show_stats')"/>
         <t t-set="opt_blog_grid_view" t-value="not opt_blog_compact_list_view and not opt_blog_list_view and not opt_blog_large_list_view"/>
+        <t t-set="opt_blog_fullwidth" t-value="is_view_active('website_blog.opt_blog_fullwidth')"/>
 
-        <div id="o_wblog_blog_top">
+        <t t-call="website_blog.blogs_nav">
+            <t t-set="search" t-value="original_search or search"/>
+            <t t-set="additional_classes" t-value="'mt-3'"/>
+        </t>
+
+        <div id="o_wblog_blog_top" t-att-class="blog and 'o_wblog_homepage_top'">
             <!-- Selectively display droppable-areas for 'all blogs' or single-blog pages -->
             <t t-if="not tag and not date_begin and not search">
                 <div id="o_wblog_blog_top_droppable"/>
@@ -57,13 +63,8 @@ list of filtered posts (by date or tag).
             </t>
         </div>
 
-        <t t-call="website_blog.blogs_nav">
-            <t t-set="search" t-value="original_search or search"/>
-            <t t-set="additional_classes" t-value="'mt-3'"/>
-        </t>
-
-        <section id="o_wblog_index_content" t-att-class="opt_blog_cards_design and 'o_wblog_page_cards_bg'">
-            <div class="container pt-4 pb-5">
+        <section id="o_wblog_index_content">
+            <div t-attf-class="pt-4 pb-5 #{opt_blog_fullwidth and 'container-fluid' or 'container'}">
                 <div t-if="original_search and posts" class="alert alert-warning mt8">
                     No results found for '<span t-out="original_search"/>'. Showing results for '<span t-out="search"/>'.
                 </div>
@@ -111,11 +112,10 @@ list of filtered posts (by date or tag).
                             </div>
                         </div>
                     </div>
+                    <div class="o_not_editable mt-3">
+                        <hr/>
+                    </div>
                 </t>
-                <t t-else="">
-                    <h1 style="text-align:center;">Our Latest Posts</h1>
-                </t>
-                <div class="col-12 mt-3"> <hr/> </div>
             </div>
         </div>
     </xpath>
@@ -139,17 +139,26 @@ list of filtered posts (by date or tag).
                 </div>
             </div>
         </t>
-        <t t-else="">
-            <h1 class="mt-4 mb-0" style="text-align:center;">Our Latest Posts</h1>
-        </t>
     </xpath>
 </template>
 
 
-<!-- (Option) Blog: Sidebar : Show -->
-<template id="opt_blog_sidebar_show" name="Show Sidebar" inherit_id="website_blog.blog_post_short" active="False">
+<!-- (Option) Blog: Sidebar : Show (requires master toggle AND at least one inner element active) -->
+<template id="opt_blog_sidebar_show" name="Show Sidebar" inherit_id="website_blog.blog_post_short" active="True">
+    <xpath expr="//t[@t-set='opt_blog_sidebar_show']" position="after">
+        <!-- Check if any sidebar content is active -->
+        <t t-set="opt_sidebar_about_us" t-value="is_view_active('website_blog.opt_sidebar_blog_index_about_us')"/>
+        <t t-set="opt_sidebar_follow_us" t-value="is_view_active('website_blog.opt_sidebar_blog_index_follow_us')"/>
+        <t t-set="opt_sidebar_archives" t-value="is_view_active('website_blog.opt_sidebar_blog_index_archives')"/>
+        <t t-set="opt_sidebar_tags" t-value="is_view_active('website_blog.opt_sidebar_blog_index_tags')"/>
+        <t t-set="has_sidebar_content" t-value="opt_sidebar_about_us or opt_sidebar_follow_us or opt_sidebar_archives or opt_sidebar_tags"/>
+        
+        <!-- Sidebar shows only if master toggle is ON AND there's actual content -->
+        <t t-set="opt_blog_sidebar_show" t-value="opt_blog_sidebar_show and has_sidebar_content"/>
+    </xpath>
     <xpath expr="//div[@id='o_wblog_posts_loop_container']" position="after">
-        <div t-attf-class="col-12 col-lg-4 col-xl-3 d-flex ps-lg-4 ps-xl-5 pt-5 pt-lg-0">
+        <!-- Only render sidebar if there's content to display -->
+        <div t-if="opt_blog_sidebar_show" t-attf-class="col-12 col-lg-4 col-xl-3 d-flex ps-lg-4 ps-xl-5 pt-5 pt-lg-0">
             <t t-call="website_blog.sidebar_blog_index"/>
         </div>
     </xpath>
@@ -178,7 +187,9 @@ list of filtered posts (by date or tag).
 <!-- (Option) Blog: Show Promoted Post
     Display post in a list rather than a grid
 -->
-<template id="opt_blog_promoted_post" name="Promoted Post" inherit_id="website_blog.blog_post_short" active="False"/>
+<template id="opt_blog_promoted_post" name="Promoted Post" inherit_id="website_blog.blog_post_short" active="True"/>
+
+<template id="opt_blog_fullwidth" name="Full Width" inherit_id="website_blog.blog_post_short" active="False"/>
 
 <!-- ====== Blog Post Complete Layout ==========================================
 ============================================================================ -->
@@ -256,7 +267,12 @@ list of filtered posts (by date or tag).
         t-att-data-editor-message="editor_message"
         class="o_wblog_post_content_field"/>
         <div class="d-flex align-items-center flex-wrap gap-3 justify-content-between mt-5">
-            <t t-if="opt_blog_post_header_share_links_display" t-snippet-call="website.s_share"/>
+            <t t-if="opt_blog_post_header_share_links_display" t-snippet-call="website.s_share">
+                <t t-set="_classes" t-value="'no_icon_color'"/>
+                <t t-set="_icon_classes" t-value="'rounded-circle o_sm_custom_size'"/>
+                <t t-set="_style" t-value="'--fa-icon-size: 40px;'"/>
+                <t t-set="_link_classes" t-value="'o_wblog_share_links'"/>
+            </t>
             <div t-if="blog_post.tag_ids">
                 <t t-foreach="blog_post.tag_ids" t-as="one_tag">
                     <a t-attf-class="badge post_link text-decoration-none o_tag o_color_#{one_tag.color}" t-attf-href="#{blog_url(tag=slug(one_tag))}" t-out="one_tag.name"/>
@@ -306,7 +322,12 @@ list of filtered posts (by date or tag).
                             <t t-set="is_post_page" t-value="True"/>
                             <t t-set="additionnal_classes" t-value="'d-inline-flex me-2'"/>
                         </t>
-                        <t t-if="opt_blog_post_header_share_links_display" t-snippet-call="website.s_share"/>
+                        <t t-if="opt_blog_post_header_share_links_display" t-snippet-call="website.s_share">
+                            <t t-set="_classes" t-value="'no_icon_color'"/>
+                            <t t-set="_icon_classes" t-value="'rounded-circle o_sm_custom_size'"/>
+                            <t t-set="_style" t-value="'--fa-icon-size: 40px;'"/>
+                            <t t-set="_link_classes" t-value="'o_wblog_share_links'"/>
+                        </t>
                     </div>
                 </div>
                 <t t-call="website.record_cover">
@@ -349,7 +370,12 @@ list of filtered posts (by date or tag).
                             <t t-set="additionnal_classes" t-value="'d-inline-flex me-2'"/>
                         </t>
                         <t t-if="opt_blog_post_header_share_links_display">
-                            <t t-snippet-call="website.s_share"/>
+                            <t t-snippet-call="website.s_share">
+                                <t t-set="_classes" t-value="'no_icon_color'"/>
+                                <t t-set="_icon_classes" t-value="'rounded-circle o_sm_custom_size'"/>
+                                <t t-set="_style" t-value="'--fa-icon-size: 40px;'"/>
+                                <t t-set="_link_classes" t-value="'o_wblog_share_links'"/>
+                            </t>
                         </t>
                     </div>
                 </div>
