@@ -17,6 +17,7 @@ Finally, the module comes with an option to display an attribute summary table i
         'views/product_attribute_category_views.xml',
         'views/product_attribute_views.xml',
         'views/templates.xml',
+        'views/product_snippet_template_data.xml',
     ],
     'demo': [
         'data/product_attribute_category_data.xml',

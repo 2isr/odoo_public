@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <template
+        id="website_sale_comparison.dynamic_filter_template_comparison_products_item"
+        inherit_id="website_sale.dynamic_filter_template_product_product_products_item"
+    >
+        <div class="o_wsale_product_action_row" position="inside">
+            <t t-if="product_template and product_template.valid_product_template_attribute_line_ids">
+                <t
+                    t-set="attrib_categories"
+                    t-value="product_template.valid_product_template_attribute_line_ids._prepare_categories_for_display()"
+                />
+                <button
+                    t-if="product_variant and attrib_categories"
+                    class="btn o_add_compare"
+                    title="Compare"
+                    aria-label="Compare"
+                    t-att-data-product-id="product_variant.id"
+                    t-att-data-product-template-id="product_template.id"
+                >
+                    <span class="fa fa-exchange fa-fw o_not-animable"/>
+                    <span class="o_label small ms-2">Compare</span>
+                </button>
+            </t>
+        </div>
+    </template>
+
+</odoo>
