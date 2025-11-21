@@ -22,6 +22,7 @@ export class BuilderRow extends Component {
         expand: { type: Boolean, optional: true },
         initialExpandAnim: { type: Boolean, optional: true },
         extraLabelClass: { type: String, optional: true },
+        extraCollapseButtonClass: { type: String, optional: true },
         observeCollapseContent: { type: Boolean, optional: true },
         disabled: { type: Boolean, optional: true },
         fullRowToggler: { type: Boolean, optional: true },
