@@ -763,12 +763,12 @@ class TestMailMessageAccess(MessageAccessCommon):
         found_emp = self.env['mail.message'].with_user(self.user_employee).search([
             ('body', 'ilike', 'AnchorForSearch')
         ])
-        self.assertEqual(found_emp, messages_all.filtered(lambda m: m.res_id != records[2].id), 'FIXME: should filter like read')
+        self.assertEqual(found_emp, messages_all)
         found_emp.read(['subject'])
         found_por = self.env['mail.message'].with_user(self.user_portal).search([
             ('body', 'ilike', 'AnchorForSearch')
         ])
-        self.assertEqual(found_por, messages_all.filtered(lambda m: m.res_id != records[2].id), 'FIXME: should filter like read')
+        self.assertEqual(found_por, messages_all)
         found_por.read(['subject'])
 
 

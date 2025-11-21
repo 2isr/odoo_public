@@ -14,6 +14,7 @@ from odoo.exceptions import AccessError, MissingError
 from odoo.fields import Command, Domain
 from odoo.tools import clean_context, groupby, SQL
 from odoo.tools.misc import OrderedSet
+from odoo.addons.base.models.ir_attachment import condition_values
 from odoo.addons.mail.tools.discuss import Store
 
 _logger = logging.getLogger(__name__)
@@ -223,7 +224,7 @@ class MailMessage(models.Model):
     def _compute_linked_message_ids(self):
         """ Compute the linked messages from the body of the message."""
         message_ids_by_message = defaultdict(list)
-        for message in self:
+        for message in self.sudo():
             if tools.is_html_empty(message.body):
                 continue
             str_ids = html.fromstring(message.body).xpath(
@@ -321,144 +322,115 @@ class MailMessage(models.Model):
     def _search(self, domain, offset=0, limit=None, order=None, *, bypass_access=False, **kwargs):
         """ Override that adds specific access rights of mail.message, to remove
         ids uid could not see according to our custom rules. Please refer to
-        _check_access() for more details about those rules.
-
-        Non employees users see only message with subtype (aka do not see
-        internal logs).
-
-        After having received ids of a classic search, keep only:
-        - if author_id == pid, uid is the author, OR
-        - uid belongs to a notified channel, OR
-        - uid is in the specified recipients, OR
-        - uid has a notification on the message
-        - otherwise: remove the id
+        :meth:`_check_access` for more details about those rules.
         """
-        # Rules do not apply to administrator
-        if self.env.is_superuser() or bypass_access:
+        domain = Domain(domain).optimize(self)
+        if self.env.su or bypass_access or domain.is_false():
             return super()._search(domain, offset, limit, order, bypass_access=True, **kwargs)
 
         # Non-employee see only messages with a subtype and not internal
-        if not self.env.user._is_internal():
-            domain = self._get_search_domain_share() & Domain(domain)
+        domain = self._get_search_domain_share() & Domain(domain)
 
-        # make the search query with the default rules
-        query = super()._search(domain, offset, limit, order, **kwargs)
+        # search by ids
+        if ids := condition_values(self, 'id', domain):
+            records = None
+            if (order is None or order == 'id') and domain.map_conditions(lambda d: Domain.TRUE if d.field_expr == 'id' and d.operator == 'in' else d).is_true():
+                # trivial domain, can skip search, in most cases check access removes inexisting records
+                try:
+                    records = self.browse(sorted(ids))
+                    records = records._filtered_access('read')
+                except MissingError:
+                    records = None  # just default to search for exists
+            if records is None:
+                records = self.browse(super()._search(domain, order=order, **kwargs))
+                records = records._filtered_access('read')
+            if offset > 0:
+                records = records[offset:]
+            if limit is not None:
+                records = records[:limit]
+            return records._as_query(ordered=bool(order))
 
-        # retrieve matching records and determine which ones are truly accessible
-        self.flush_model(['model', 'res_id', 'author_id', 'message_type', 'partner_ids'])
-        self.env['mail.notification'].flush_model(['mail_message_id', 'res_partner_id'])
+        # searching for all messages or a subset of models
+        res_model_names = condition_values(self, 'model', domain) or ()
+        if not (0 < len(res_model_names) <= 5):
+            records = self.browse(super()._search(domain, offset, limit, order, **kwargs))
+            records = records._filtered_access('read')
+            return records._as_query(ordered=bool(order))
 
-        pid = self.env.user.partner_id.id
-        ids = []
-        allowed_ids = set()
-        model_ids = defaultdict(lambda: defaultdict(set))
+        # search by model and res_id
+        model_domain = Domain.FALSE
+        env = self.with_context(active_test=False).env
+        for res_model_name in res_model_names:
+            if res_model_name not in env:
+                continue
+            comodel = env[res_model_name]
+            codomain = Domain('model', '=', comodel._name)
+            comodel_res_ids = condition_values(self, 'res_id', domain.map_conditions(
+                lambda cond: codomain & cond if cond.field_expr == 'model' else cond
+            ))
+            comodel_domain = Domain('id', 'in', comodel_res_ids) if comodel_res_ids else Domain.TRUE
+            comodel_domain_remaining = Domain.TRUE
+            for domain_operation, doc_operation in comodel._mail_get_operation_for_mail_message_operation('read'):
+                domain_operation, comodel_domain_remaining = (
+                    comodel_domain_remaining & domain_operation,
+                    ~domain_operation & comodel_domain_remaining,
+                )
+                if doc_operation != 'read' and comodel.has_access(doc_operation):
+                    comodel_sudo = comodel.sudo()
+                    comodel_sudo_domain = self.env['ir.rule']._compute_domain(comodel_sudo._name, doc_operation)
+                    comodel_domain &= (~domain_operation | comodel_sudo_domain).optimize_full(comodel_sudo)
 
-        rel_alias = query.make_alias(self._table, 'partner_ids')
-        query.add_join("LEFT JOIN", rel_alias, 'mail_message_res_partner_rel', SQL(
-            "%s = %s AND %s = %s",
-            SQL.identifier(self._table, 'id'),
-            SQL.identifier(rel_alias, 'mail_message_id'),
-            SQL.identifier(rel_alias, 'res_partner_id'),
-            pid,
+            query = comodel._search(comodel_domain)
+            if query.is_empty():
+                continue
+            if query.where_clause:
+                codomain &= Domain('res_id', 'in', query)
+            model_domain |= codomain
+
+        partner = self.env.user.partner_id
+        domain &= Domain.OR((
+            Domain('author_id', '=', partner.id),
+            Domain('create_uid', '=', self.env.uid),
+            # force an IN condition with a list of values
+            Domain('partner_ids', 'any!', partner._as_query()),
+            Domain('notified_partner_ids', 'any!', partner._as_query()),
+            model_domain & Domain('message_type', '!=', 'user_notification'),
         ))
-        notif_alias = query.make_alias(self._table, 'notification_ids')
-        query.add_join("LEFT JOIN", notif_alias, 'mail_notification', SQL(
-            "%s = %s AND %s = %s",
-            SQL.identifier(self._table, 'id'),
-            SQL.identifier(notif_alias, 'mail_message_id'),
-            SQL.identifier(notif_alias, 'res_partner_id'),
-            pid,
-        ))
-        self.env.cr.execute(query.select(
-            SQL.identifier(self._table, 'id'),
-            SQL.identifier(self._table, 'model'),
-            SQL.identifier(self._table, 'res_id'),
-            SQL.identifier(self._table, 'author_id'),
-            SQL.identifier(self._table, 'message_type'),
-            SQL(
-                "COALESCE(%s, %s)",
-                SQL.identifier(rel_alias, 'res_partner_id'),
-                SQL.identifier(notif_alias, 'res_partner_id'),
-            ),
-        ))
-        for id_, model, res_id, author_id, message_type, partner_id in self.env.cr.fetchall():
-            ids.append(id_)
-            if author_id == pid:
-                allowed_ids.add(id_)
-            elif partner_id == pid:
-                allowed_ids.add(id_)
-            elif model and res_id and message_type != 'user_notification':
-                model_ids[model][res_id].add(id_)
 
-        allowed_ids.update(self._find_allowed_doc_ids(model_ids))
-        allowed = self.browse(id_ for id_ in ids if id_ in allowed_ids)
-        return allowed._as_query(order)
+        return super()._search(domain, offset, limit, order, **kwargs)
 
     def _get_search_domain_share(self):
-        return Domain(['&', '&', ('is_internal', '=', False), ('subtype_id', '!=', False), ('subtype_id.internal', '=', False)])
-
-    @api.model
-    def _find_allowed_doc_ids(self, model_ids):
-        """ Filter out message user cannot read due to missing document access.
-
-        :param dict model_ids: dictionary like {
-            'document_model_name': {
-                'document_id_1': set(message IDs),
-                'document_id_2': set(message IDs),
-            },
-            [...]
-        }
-
-        :return: set of allowed message IDs to read, based on document check
-        :rtype: set
-        """
-        IrModelAccess = self.env['ir.model.access']
-        allowed_ids = set()
-        for doc_model, doc_dict in model_ids.items():
-            if not IrModelAccess.check(doc_model, 'read', False):
-                continue
-            records_all = self.env[doc_model].with_context(active_test=False).search([('id', 'in', list(doc_dict))])
-            allowed_documents = self.env[doc_model]
-            # _mail_group_by_operation_for_mail_message_operation set prefetch to records_all.ids
-            # hence should be good, no need to force it again
-            operation_res_ids = records_all._mail_group_by_operation_for_mail_message_operation('read')
-            # filter for each operation
-            for record_operation, records in operation_res_ids.items():
-                if record_operation == "read":  # already implied by 'search'
-                    allowed_documents += records
-                else:
-                    allowed_documents += records._filtered_access(record_operation)
-            allowed_ids |= {
-                msg_id for document_id in allowed_documents.ids for msg_id in doc_dict[document_id]
-            }
-        return allowed_ids
+        if self.env.user._is_internal():
+            return Domain.TRUE
+        return Domain('is_internal', '=', False) & Domain('subtype_id.internal', '=', False)
 
     def _check_access(self, operation: str) -> tuple | None:
         """ Access rules of mail.message:
-            - read: if
-                - author_id == pid, uid is the author OR
-                - create_uid == uid, uid is the creator OR
-                - uid is in the recipients (partner_ids) OR
-                - uid has been notified (needaction) OR
-                - uid have read access to the related document if model, res_id
-                - otherwise: raise
-            - create: if
-                - no model, no res_id (private message) OR
-                - pid in message_follower_ids if model, res_id OR
-                - uid can read the parent OR
-                - uid have write or create access on the related document if model, res_id, OR
-                - otherwise: raise
-            - write: if
-                - author_id == pid, uid is the author, OR
-                - uid is in the recipients (partner_ids) OR
-                - uid has write or create access on the related document if model, res_id
-                - otherwise: raise
+            - read: if any
+                - author_id == pid, uid is the author
+                - create_uid == uid, uid is the creator
+                - pid is in the recipients (partner_ids)
+                - pid has been notified (needaction)
+                - uid has access on the related document
+            - write: if any
+                - author_id == pid, uid is the author
+                - pid is in the recipients (partner_ids)
+                - pid has been notified (needaction)
+                - uid has access on the related document
+            - create: if any
+                - no model, no res_id (private message)
+                - is a user notification (private message)
+                - pid in message_follower_ids if model, res_id
+                - pid is recipient in the parent message (parent_id.partner_ids)
+                - uid has access on the related document
             - unlink: if
-                - uid has write or create access on the related document
-                - otherwise: raise
+                - uid has access on the related document
 
-        Specific case: non employee users see only messages with subtype (aka do
-        not see internal logs).
+        Access on related document is custom custom per model. The rule only
+        applies for messages that are not user notifications.
+
+        Global restriction: non employee users see only messages with subtype
+        (aka do not see internal logs).
         """
         result = super()._check_access(operation)
         if not self:
@@ -477,26 +449,8 @@ class MailMessage(models.Model):
         """ Return the subset of ``self`` that does not satisfy the specific
         conditions for messages.
         """
-        forbidden = self.browse()
-
-        # Non employees see only messages with a subtype (aka, not internal logs)
-        if not self.env.user._is_internal():
-            rows = self.env.execute_query(SQL(
-                ''' SELECT message.id
-                    FROM "mail_message" AS message
-                    LEFT JOIN "mail_message_subtype" as subtype ON message.subtype_id = subtype.id
-                    WHERE message.id = ANY (%s)
-                        AND message.message_type = 'comment'
-                        AND (message.is_internal IS TRUE OR message.subtype_id IS NULL OR subtype.internal IS TRUE)
-                ''',
-                self.ids,
-            ))
-            if rows:
-                internal = self.browse(id_ for [id_] in rows)
-                forbidden += internal
-                self -= internal  # noqa: PLW0642
-            if not self:
-                return forbidden
+        if not self:
+            return self
 
         # Read the value of messages in order to determine their accessibility.
         # The values are put in 'messages_to_check', and entries are popped
@@ -504,63 +458,74 @@ class MailMessage(models.Model):
         # are the invalid ones.
         self.flush_recordset(['model', 'res_id', 'author_id', 'create_uid', 'parent_id', 'message_type', 'partner_ids'])
         self.env['mail.notification'].flush_model(['mail_message_id', 'res_partner_id'])
+        pid = self.env.user.partner_id.id
 
+        # Non employees see only messages with a subtype (aka, not internal logs)
+        query = self.sudo()._search(self._get_search_domain_share() & Domain('id', 'in', self.ids), active_test=False)
+        alias = query.table
         if operation in ('read', 'write'):
-            query = SQL(
-                """ SELECT m.id, m.model, m.res_id, m.author_id, m.create_uid, m.parent_id,
-                        bool_or(partner_rel.res_partner_id IS NOT NULL OR needaction_rel.res_partner_id IS NOT NULL) AS notified,
-                        m.message_type
-                    FROM "mail_message" m
-                    LEFT JOIN "mail_message_res_partner_rel" partner_rel
-                        ON partner_rel.mail_message_id = m.id AND partner_rel.res_partner_id = %(pid)s
-                    LEFT JOIN "mail_notification" needaction_rel
-                        ON needaction_rel.mail_message_id = m.id AND needaction_rel.res_partner_id = %(pid)s
-                    WHERE m.id = ANY(%(ids)s)
-                    GROUP BY m.id
-                """,
-                pid=self.env.user.partner_id.id, ids=self.ids,
-            )
+            id_sql = SQL.identifier(alias, 'id')
+            query.groupby = id_sql
+            # notified: partner_ids or needaction
+            query.add_join('LEFT JOIN', 'partner_rel', 'mail_message_res_partner_rel',
+                SQL('partner_rel.mail_message_id = %s AND partner_rel.res_partner_id = %s', id_sql, pid))
+            query.add_join('LEFT JOIN', 'needaction_rel', 'mail_notification',
+                SQL('needaction_rel.mail_message_id = %s AND needaction_rel.res_partner_id = %s', id_sql, pid))
+            query = query.select(*(
+                SQL.identifier(alias, fname)
+                for fname in ('id', 'model', 'res_id', 'author_id', 'parent_id', 'message_type', 'create_uid')
+            ), SQL('bool_or(partner_rel.res_partner_id IS NOT NULL OR needaction_rel.res_partner_id IS NOT NULL) AS notified'))
         elif operation in ('create', 'unlink'):
-            query = SQL(
-                """ SELECT id, model, res_id, author_id, parent_id, message_type
-                    FROM "mail_message"
-                    WHERE id = ANY(%s)
-                """, self.ids,
-            )
+            query = query.select(*(
+                SQL.identifier(alias, fname)
+                for fname in ('id', 'model', 'res_id', 'author_id', 'parent_id', 'message_type')
+            ))
         else:
             raise ValueError(_('Wrong operation name (%s)', operation))
-
-        # trick: messages_to_check doesn't contain missing records from messages
+        query = SQL(query.code, *query.params)  # flush already done
         messages_to_check = {
             values['id']: values
             for values in self.env.execute_query_dict(query)
         }
+        # Not found messages are forbidden
+        forbidden = self - self.browse(messages_to_check)
+        if not messages_to_check:
+            return forbidden
 
         # Author condition (READ, WRITE, CREATE (private))
-        partner_id = self.env.user.partner_id.id
         if operation == 'read':
-            for mid, message in list(messages_to_check.items()):
-                if (message.get('author_id') == partner_id
-                        or message.get('create_uid') == self.env.uid):
-                    messages_to_check.pop(mid)
+            uid = self.env.uid
+            messages_to_check = {
+                mid: message
+                for mid, message in messages_to_check.items()
+                if message['author_id'] != pid
+                and message['create_uid'] != uid
+            }
         elif operation == 'write':
-            for mid, message in list(messages_to_check.items()):
-                if message.get('author_id') == partner_id:
-                    messages_to_check.pop(mid)
+            messages_to_check = {
+                mid: message
+                for mid, message in messages_to_check.items()
+                if message['author_id'] != pid
+            }
         elif operation == 'create':
-            for mid, message in list(messages_to_check.items()):
-                if not self._is_thread_message_visible(vals=message):
-                    messages_to_check.pop(mid)
+            messages_to_check = {
+                mid: message
+                for mid, message in messages_to_check.items()
+                if message['model'] and message['res_id']
+                if message['message_type'] != 'user_notification'
+            }
 
         if not messages_to_check:
             return forbidden
 
         # Recipients condition, for read and write (partner_ids)
-        # keep on top, usefull for systray notifications
+        # keep on top, useful for systray notifications
         if operation in ('read', 'write'):
-            for mid, message in list(messages_to_check.items()):
-                if message.get('notified'):
-                    messages_to_check.pop(mid)
+            messages_to_check = {
+                mid: message
+                for mid, message in messages_to_check.items()
+                if not message['notified']
+            }
             if not messages_to_check:
                 return forbidden
 
@@ -568,19 +533,29 @@ class MailMessage(models.Model):
         # {document_model_name: {document_id: message_ids}}
         model_docid_msgids = defaultdict(lambda: defaultdict(list))
         for mid, message in messages_to_check.items():
-            if (message.get('model') and message.get('res_id') and
-                    message.get('message_type') != 'user_notification'):
-                model_docid_msgids[message['model']][message['res_id']].append(mid)
+            if (
+                (model := message['model'])
+                and (res_id := message['res_id'])
+                and message['message_type'] != 'user_notification'
+            ):
+                model_docid_msgids[model][res_id].append(mid)
 
         for model, docid_msgids in model_docid_msgids.items():
             documents = self.env[model].browse(docid_msgids)
             # group documents per operation to check, based on mail.message access
             # note that some ids may be filtered out if (e.g. group limitation, ...)
-            operation_res_ids = documents._mail_group_by_operation_for_mail_message_operation(operation)
-            for record_operation, records in operation_res_ids.items():
-                check_result = records._check_access(record_operation)
-                forbidden_doc_ids = set(check_result[0]._ids) if check_result else set()
-                for res_id in (r.id for r in records if r.id not in forbidden_doc_ids):
+            for document_domain, operation_res_ids in documents._mail_get_operation_for_mail_message_operation(operation):
+                if not documents:
+                    break
+                try:
+                    records = documents.sudo().filtered_domain(document_domain).with_env(documents.env)
+                except MissingError:
+                    # some documents don't exist, they are inaccessible
+                    documents = documents.exists()
+                    records = documents.sudo().filtered_domain(document_domain).with_env(documents.env)
+                documents -= records
+                accessible_doc_ids = records._filtered_access(operation_res_ids)._ids
+                for res_id in accessible_doc_ids:
                     for mid in docid_msgids[res_id]:
                         messages_to_check.pop(mid)
 
@@ -600,7 +575,7 @@ class MailMessage(models.Model):
                         JOIN "mail_message_res_partner_rel" partner_rel
                             ON partner_rel.mail_message_id = m.id AND partner_rel.res_partner_id = %s
                         WHERE m.id = ANY(%s) """,
-                    self.env.user.partner_id.id, list(parent_ids_msg_ids),
+                    pid, list(parent_ids_msg_ids),
                 )
                 for [parent_id] in self.env.execute_query(query):
                     for mid in parent_ids_msg_ids[parent_id]:
@@ -614,7 +589,7 @@ class MailMessage(models.Model):
                 domain = [
                     ('res_model', '=', model),
                     ('res_id', 'in', list(docid_msgids)),
-                    ('partner_id', '=', self.env.user.partner_id.id),
+                    ('partner_id', '=', pid),
                 ]
                 followers = self.env['mail.followers'].sudo().search_fetch(domain, ['res_id'])
                 for follower in followers:
@@ -663,9 +638,9 @@ class MailMessage(models.Model):
 
         if message.model and message.res_id:
             thread_su = self.env[message.model].browse(message.res_id).sudo()
-            access_mode = thread_su._mail_get_operation_for_mail_message_operation(mode)[thread_su]
-            if access_mode and self.env[message.model]._get_thread_with_access(message.res_id, mode=access_mode, **kwargs):
-                return message
+            for domain, access_mode in thread_su._mail_get_operation_for_mail_message_operation(mode):
+                if thread_su.filtered_domain(domain) and self.env[message.model]._get_thread_with_access(message.res_id, mode=access_mode, **kwargs):
+                    return message
 
         return self.browse()
 
@@ -762,25 +737,11 @@ class MailMessage(models.Model):
                 if other_cmd:
                     message.sudo().write({'tracking_value_ids': tracking_values_cmd})
 
-            if message._is_thread_message_visible(vals=values):
+            if message._is_thread_message(vals=values) and (values.get('message_type') or self.message_type) != 'user_notification':
+                # keep the res_id in cache because invalidating the document will remove it
                 message._invalidate_documents(values.get('model'), values.get('res_id'))
 
         return messages
-
-    def read(self, fields=None, load='_classic_read'):
-        """ Override to explicitely call check_access(), that is not called
-            by the ORM. It instead directly fetches ir.rules and apply them. """
-        self.check_access('read')
-        return super().read(fields=fields, load=load)
-
-    def fetch(self, field_names=None):
-        # This freaky hack is aimed at reading data without the overhead of
-        # checking that "self" is accessible, which is already done above in
-        # methods read() and _search(). It reproduces the existing behavior
-        # before the introduction of method fetch(), where the low-lever
-        # reading method _read() did not enforce any actual permission.
-        self = self.sudo()
-        return super().fetch(field_names)
 
     def write(self, vals):
         record_changed = 'model' in vals or 'res_id' in vals
@@ -1341,7 +1302,8 @@ class MailMessage(models.Model):
         for partner, messages in messages_per_partner.items():
             if user := partner.main_user_id:
                 store = Store(bus_channel=user)
-                messages.with_user(user)._message_notifications_to_store(store)
+                user_messages = messages.with_user(user)._filtered_access('read')
+                user_messages._message_notifications_to_store(store)
                 store.bus_send()
 
     def _bus_channel(self):
@@ -1396,20 +1358,14 @@ class MailMessage(models.Model):
         return message_id
 
     def _is_thread_message(self, vals=False, thread=None):
-        """ Tool method to compute thread validity in notification methods. """
+        """ Tool method to compute thread validity in notification methods.
+
+        Thread message has a model and a res_id.
+        """
         vals = vals or {}
         res_model = vals['model'] if 'model' in vals else thread._name if thread else self.model
         res_id = vals['res_id'] if 'res_id' in vals else thread.ids[0] if thread and thread.ids else self.res_id
         return bool(res_id) if (res_model and res_model != 'mail.thread') else False
-
-    def _is_thread_message_visible(self, vals=False, thread=None):
-        """ In addition to being a thread message, it should not be a user specific
-        notification that is recipient-specific. Used mainly for ACL purpose. """
-        is_thread = self._is_thread_message(vals=vals, thread=thread)
-        if is_thread:
-            message_type = (vals or {}).get('message_type') or self.message_type
-            return is_thread and message_type != 'user_notification'
-        return is_thread
 
     def _invalidate_documents(self, model=None, res_id=None):
         """ Invalidate the cache of the documents followed by ``self``. """
