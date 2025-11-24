@@ -23,6 +23,9 @@ class HrDepartureWizard(models.TransientModel):
             return self.env['hr.employee'].browse(active_ids).filtered(lambda e: e.company_id in self.env.companies)
         return self.env['hr.employee']
 
+    def _get_default_country_codes(self):
+        return ','.join(self.env.companies.mapped('country_id.code'))
+
     def _get_domain_employee_ids(self):
         return [('active', '=', True), ('company_id', 'in', self.env.companies.ids)]
 
@@ -37,6 +40,7 @@ class HrDepartureWizard(models.TransientModel):
         context={'active_test': False},
         domain=_get_domain_employee_ids,
     )
+    country_codes = fields.Char(store=False, default=_get_default_country_codes)
 
     is_user_employee = fields.Boolean(
         string="User Employee",
