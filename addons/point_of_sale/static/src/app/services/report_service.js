@@ -8,7 +8,7 @@ export const reportService = {
     start(env, { ui, orm, pos }) {
         const reportActionsCache = {};
         return {
-            async doAction(reportXmlId, active_ids) {
+            async doAction(reportXmlId, active_ids, extraContext = {}) {
                 ui.block();
                 try {
                     reportActionsCache[reportXmlId] ||= rpc("/web/action/load", {
@@ -20,7 +20,7 @@ export const reportService = {
                         rpc,
                         { ...reportAction, context: { active_ids } },
                         "pdf",
-                        user.context
+                        { ...user.context, ...extraContext }
                     );
                 } finally {
                     ui.unblock();
