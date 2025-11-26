@@ -855,7 +855,7 @@ class ProductTemplate(models.Model):
         max_price = options.get('max_price')
         attribute_value_dict = options.get('attribute_value_dict')
         if category:
-            domains.append([('public_categ_ids', 'child_of', self.env['ir.http']._unslug(category)[1])])
+            domains.append([('public_categ_ids', 'child_of', [self.env['ir.http']._unslug(category)[1]])])
         if tags:
             if isinstance(tags, str):
                 tags = tags.split(',')
