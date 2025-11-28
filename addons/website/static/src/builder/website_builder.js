@@ -34,6 +34,7 @@ import { BuilderContentEditablePlugin } from "@html_builder/core/builder_content
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
 import { MonetaryFieldPlugin } from "@html_builder/plugins/monetary_field_plugin";
 import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plugin";
+// import { router, routerBus } from "@web/core/browser/router";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -110,6 +111,7 @@ export class WebsiteBuilder extends Component {
         }
         if (this.editor.shared.history.canUndo()) {
             let continueProcess = true;
+            // debugger
             await new Promise((resolve) => {
                 this.dialog.add(ConfirmationDialog, {
                     body: _t("If you proceed, your changes will be lost"),
