@@ -51,6 +51,21 @@ registerWebsitePreviewTour('website_sale.snippet_products', {
     return [
         ...insertSnippet(productsSnippet),
         ...clickOnSnippet(productsSnippet),
+        {
+            content: "Select the maximum content width",
+            trigger: ".snippet-option-ContainerWidth we-button[data-select-class='container-fluid']",
+            run: "click",
+        },
+        {
+            content: "Verify that the product row has zero margin to avoid unnecessary horizontal scrolling",
+            trigger: ":iframe .s_dynamic_snippet_products .container-fluid .row",
+            run() {
+                const rowMargin = getComputedStyle(this.anchor).margin;
+                if (rowMargin !== "0px") {
+                    throw new Error("The product row must have zero margin to prevent unwanted horizontal scrolling");
+                }
+            },
+        },
         ...templatesSteps,
         ...changeTemplate('dynamic_filter_template_product_product_add_to_cart'),
         ...clickOnSave(),
