@@ -119,3 +119,11 @@ class TestPOSLoyaltyHistory(TestPointOfSaleHttpCommon):
         # Confirm the coupon again
         new_pos_order.confirm_coupon_programs(coupon_data)
         check_coupon(40, 2)
+
+    def test_programs_loaded(self):
+        eur_currency = self.setup_other_currency('EUR')
+        usd_loyalty = self.env['loyalty.program'].create({'name': "USD program"})
+        eur_loyalty = self.env['loyalty.program'].create({'name': "EUR program", 'currency_id': eur_currency.id})
+        loaded_programs = self.main_pos_config._get_program_ids()
+        self.assertIn(usd_loyalty, loaded_programs)
+        self.assertNotIn(eur_loyalty, loaded_programs)
