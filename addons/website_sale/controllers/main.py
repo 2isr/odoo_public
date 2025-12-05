@@ -1647,6 +1647,8 @@ class WebsiteSale(payment_portal.PaymentPortal):
         if sale_order_id:
             order = request.env['sale.order'].sudo().browse(sale_order_id)
             values = self._prepare_shop_payment_confirmation_values(order)
+            if order.code_enabled_rule_ids.program_id.once_per_user:
+                order.partner_id.write({'new_customer_discount_eligible': False})
             return request.render("website_sale.confirmation", values)
         return request.redirect(self._get_shop_path())
 

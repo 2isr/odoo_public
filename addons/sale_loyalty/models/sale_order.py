@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
+from odoo.http import request
 from odoo.tools import float_round, lazy, str2bool
 
 
@@ -1445,6 +1446,12 @@ class SaleOrder(models.Model):
         coupon = False
         check_date = self._get_confirmed_tx_create_date()
 
+        if program.once_per_user and request.env.user.id == request.env.ref('base.public_user').id:
+            return {'error': (
+            "%s <a href=%s><u>%s</u></a> %s"
+        ) % (_("You must"), "/web/login", _("login"), _("to use this code"))}
+        if program.once_per_user and not request.env.user.partner_id.new_customer_discount_eligible:
+            return {'error': _("This promo code can only be used once.")}
         if rule in self.code_enabled_rule_ids:
             return {'error': _("This promo code is already applied.")}
 
@@ -1492,7 +1499,8 @@ class SaleOrder(models.Model):
             # Update the points for our programs, this will take the new trigger in account
             self._update_programs_and_rewards()
         elif program.applies_on != 'future' or not coupon:
-            apply_result = self._try_apply_program(program, coupon)
+            if not program.once_per_user or request.env.user.partner_id.new_customer_discount_eligible:
+                apply_result = self._try_apply_program(program, coupon)
             if 'error' in apply_result and (not program.is_nominative or (program.is_nominative and not coupon)):
                 if rule:
                     self.code_enabled_rule_ids -= rule
