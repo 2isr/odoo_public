@@ -595,3 +595,36 @@ class TestPurchaseRequisition(TestPurchaseRequisitionCommon):
         merger_alternative_orders = po_orders[0] | po_orders[1]
         merger_alternative_orders.action_merge()
         self.assertEqual(len(po_orders[0].alternative_po_ids), 4)
+
+    def test_requisition_multiple_lines_same_product(self):
+        """Creating a PO from a requisition with multiple lines of the same product
+           keeps the correct price and description on each PO line."""
+
+        requisition = self.env['purchase.requisition'].create({
+            'vendor_id': self.res_partner_1.id,
+            'line_ids': [
+                Command.create({
+                    'product_id': self.product_09.id,
+                    'product_qty': 10.0,
+                    'price_unit': 50.0,
+                    'product_description_variants': 'First',
+                }),
+                Command.create({
+                    'product_id': self.product_09.id,
+                    'product_qty': 20.0,
+                    'price_unit': 45.0,
+                    'product_description_variants': 'Second',
+                }),
+            ],
+        })
+        requisition.action_confirm()
+        po = Form(
+            self.env['purchase.order'].with_context(
+                default_requisition_id=requisition.id
+            )
+        ).save()
+        self.assertRecordValues(po.order_line, [
+            {'price_unit': 50.0, 'name': '[E-COM10] Pedal Bin\nFirst'},
+            {'price_unit': 45.0, 'name': '[E-COM10] Pedal Bin\nSecond'}
+        ])
+
