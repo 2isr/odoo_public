@@ -7,19 +7,16 @@
             <list string="Applicants" class="o_search_matching_applicant" multi_edit="1" sample="1" decoration-danger="application_status == 'refused'" default_order="stage_id">
                 <header>
                     <button
-                        name="action_job_add_applicants"
-                        string="Create Applications"
-                        invisible="context.get('default_job_id') or not context.get('default_talent_pool_ids')"
+                        name="action_talent_pool_add_applicants"
+                        string="Add to Pool"
                         type="object"
+                        invisible="context.get('default_talent_pool_ids')"
                     />
                     <button
-                        name="action_talent_pool_add_applicants"
+                        name="action_job_add_applicants"
+                        string="Apply to Jobs"
+                        invisible="context.get('default_job_id') or not context.get('default_talent_pool_ids')"
                         type="object"
-                        class="btn-primary"
-                        string="Add Applicants "
-                        display="always"
-                        invisible="not context.get('default_talent_pool_ids')"
-                        groups="hr_recruitment.group_hr_recruitment_user"
                     />
                     <button type="object" 
                         name="archive_applicant" 
