@@ -55,6 +55,7 @@ export const CONSOLE_COLOR = "#F5B427";
 export class PosStore extends WithLazyGetterTrap {
     loadingSkipButtonIsShown = false;
     mainScreen = { name: null, component: null };
+    orderReceiptComponent = OrderReceipt;
 
     static serviceDependencies = [
         "bus_service",
