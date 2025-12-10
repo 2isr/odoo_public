@@ -7,30 +7,14 @@
             <h2 style="text-align: center;">Trusted references</h2>
             <p class="lead" style="text-align: center;">We are in good company.</p>
             <div class="row">
-                <div class="s_references_carousel_slider col-12" style="--width: 150px; --height: 150px; --quantity: 7;">
-                    <ul class="s_references_carousel_list list-unstyled">
-                        <li class="s_references_carousel_item" style="--position: 1;">
-                            <img src="/web/image/website.s_reference_carousel_demo_image_1" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 2;">
-                            <img src="/web/image/website.s_reference_carousel_demo_image_2" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 3;">
-                            <img src="/web/image/website.s_reference_carousel_demo_image_3" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 4;">
-                            <img src="/web/image/website.s_reference_carousel_demo_image_4" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 5;">
-                            <img src="/web/image/website.s_reference_carousel_demo_image_5" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 6;">
-                            <img src="/web/image/website.s_reference_carousel_default_image_6" class="img img-fluid" alt=""/>
-                        </li>
-                        <li class="s_references_carousel_item" style="--position: 7;">
-                            <img src="/web/image/website.s_reference_carousel_default_image_7" class="img img-fluid" alt=""/>
-                        </li>
-                    </ul>
+                <div class="s_references_carousel_slider col-12">
+                    <img src="/web/image/website.s_reference_carousel_demo_image_1" class="s_references_carousel_item img img-fluid" style="--position: 1;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_demo_image_2" class="s_references_carousel_item img img-fluid" style="--position: 2;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_demo_image_3" class="s_references_carousel_item img img-fluid" style="--position: 3;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_demo_image_4" class="s_references_carousel_item img img-fluid" style="--position: 4;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_demo_image_5" class="s_references_carousel_item img img-fluid" style="--position: 5;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_default_image_6" class="s_references_carousel_item img img-fluid" style="--position: 6;" alt=""/>
+                    <img src="/web/image/website.s_reference_carousel_default_image_7" class="s_references_carousel_item img img-fluid" style="--position: 7;" alt=""/>
                 </div>
             </div>
         </div>

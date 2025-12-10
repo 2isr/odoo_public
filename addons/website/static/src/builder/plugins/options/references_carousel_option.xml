@@ -5,7 +5,6 @@
     <BuilderRow label.translate="Speed">
         <BuilderRange
             id="'references_carousel_speed'"
-            applyTo="'.s_references_carousel_slider'"
             styleAction="'--speed'"
             min="1"
             max="10"
