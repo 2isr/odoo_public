@@ -5511,10 +5511,15 @@ class AccountMove(models.Model):
         """
         return ['invoice_pdf_report_file']
 
+    def _get_condition_to_detach(self):
+        return self.is_sale_document()
+
     def _detach_attachments(self):
         """
         Called by button_draft to detach specific attachments for the current journal entries to allow regeneration.
         """
+        if not self._get_condition_to_detach():
+            return
         files_to_detach = self.sudo().env['ir.attachment'].search([
             ('res_model', '=', 'account.move'),
             ('res_id', 'in', self.ids),
