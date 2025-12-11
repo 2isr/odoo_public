@@ -43,7 +43,7 @@ export function makeContentsInline(node) {
  */
 export function wrapInlinesInBlocks(
     element,
-    { baseContainerNodeName = "P", cursors = { update: () => {} } } = {}
+    { baseContainerNodeName = "P", cursors = { update: () => {} }, unremovablePredicates = [] } = {}
 ) {
     // Helpers to manipulate preserving selection.
     const wrapInBlock = (node, cursors) => {
@@ -94,7 +94,7 @@ export function wrapInlinesInBlocks(
     for (const node of children) {
         if (isBlock(node)) {
             shouldBreakLine = true;
-        } else if (!visibleNodes.has(node)) {
+        } else if (!visibleNodes.has(node) && !unremovablePredicates.some((p) => p(node))) {
             removeNode(node, cursors);
         } else if (node.nodeName === "BR") {
             if (shouldBreakLine) {

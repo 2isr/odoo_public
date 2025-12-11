@@ -3872,6 +3872,20 @@ describe("editable in iframe", () => {
         pasteOdooEditorHtml(editor, `<p>text<b>bold text</b>more text</p>`);
         expect(getContent(el)).toBe("<p>text<b>bold text</b>more text[]</p>");
     });
+    test("should keep the unremovable in the editable which is wrapped in a non-contenteditable when pasting in iframe", async () => {
+        const { el, editor } = await setupEditor(
+            `<div contenteditable="false">
+                <p contenteditable="true">te[st <strong class="oe_unremovable">unremovable</strong> pa]sting</p>
+            </div>`,
+            { props: { iframe: true } }
+        );
+        pasteText(editor, "should keep unremovable");
+        expect(getContent(el)).toBe(
+            `<div contenteditable="false">
+                <p contenteditable="true">teshould keep unremovable<strong class="oe_unremovable"></strong>[]sting</p>
+            </div>`
+        );
+    });
 });
 
 describe("paste in contenteditable span", () => {
