@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="delivery.ProductList">
+        <table class="table o_delivery_product_shipment_list mx-n3">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th class="px-3">Product</th>
+                    <th class="text-end">Ship</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t
+                    t-foreach="this.props.products"
+                    t-as="product"
+                    t-key="product.product_id"
+                >
+                    <Product t-props="product"/>
+                </t>
+            </tbody>
+        </table>
+    </t>
+</templates>

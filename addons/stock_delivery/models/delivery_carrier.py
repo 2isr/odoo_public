@@ -70,18 +70,6 @@ class DeliveryCarrier(models.Model):
     def _get_delivery_doc_prefix(self):
         return 'ShippingDoc-%s' % self.delivery_type
 
-    def get_tracking_link(self, picking):
-        ''' Ask the tracking link to the service provider
-
-        :param picking: record of stock.picking
-        :returns: an URL containing the tracking link or None
-        :rtype: str | None
-        '''
-        self.ensure_one()
-        if hasattr(self, '%s_get_tracking_link' % self.delivery_type):
-            return getattr(self, '%s_get_tracking_link' % self.delivery_type)(picking)
-        return None
-
     def cancel_shipment(self, pickings):
         ''' Cancel a shipment
 

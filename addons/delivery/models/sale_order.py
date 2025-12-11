@@ -4,6 +4,7 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.http import request
 
 
 class SaleOrder(models.Model):
@@ -142,6 +143,17 @@ class SaleOrder(models.Model):
                 'default_order_id': self.id,
                 'default_carrier_id': self.carrier_id,
                 'default_total_weight': self._get_estimated_weight()
+            }
+        }
+
+    def action_open_shipment_wizard(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'product_shipment_dialog_action',
+            'params': {
+                'title': _('Ship Order %s', self.name),
+                'order_id': self.id
             }
         }
 

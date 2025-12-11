@@ -1,0 +1,24 @@
+.table.o_delivery_product_shipment_list {
+    :not(caption) > * > * {
+        padding: 0;
+    }
+    width: calc(100% + 32px);
+    margin-bottom: 0;
+}
+
+table.o_delivery_product_shipment_list > thead > tr > th {
+    border-bottom: 0;
+}
+
+table.o_delivery_product_shipment_list > tbody > tr > td {
+    min-width: 50px;
+    border-bottom: 0;
+}
+
+.o_delivery_product_shipment_list .o_product_shipment:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+.o_delivery_product_shipment_list .o_product_shipment:nth-child(odd) {
+    background-color: #ffffff;
+}

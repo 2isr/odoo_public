@@ -1,0 +1,24 @@
+.o_delivery_product_shipment_dialog {
+    --modal-border-radius: #{$btn-border-radius};
+}
+
+.o_delivery_product_shipment_carrier {
+    border: none;
+    border-bottom: 1px solid #e7e9ed;
+}
+
+.o_product_shipment_carrier .grid {
+    @media (min-width: 576px) {
+        grid-template-columns: fit-content(150px) minmax(0, 1fr);
+    }
+    @include media-breakpoint-down(md) {
+        --grid-row-gap: 0;
+    }
+    gap: var(--grid-row-gap, map-get($spacers, 2)) $o-horizontal-padding;
+}
+
+.shipment_label {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-weight: 500;
+}
