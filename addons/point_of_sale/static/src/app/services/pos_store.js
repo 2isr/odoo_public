@@ -2065,6 +2065,7 @@ export class PosStore extends WithLazyGetterTrap {
                 ? "point_of_sale.product_template_action_edit_pos"
                 : "point_of_sale.product_template_action_add_pos",
             {
+                additionalContext: { is_pos_product_action: true },
                 props: {
                     resId: product?.id,
                     onSave: (record) => {
