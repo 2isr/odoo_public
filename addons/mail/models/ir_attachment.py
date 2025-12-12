@@ -31,6 +31,12 @@ class IrAttachment(models.Model):
             except (AccessError, MissingError):
                 raise UserError(_("The attachment %s does not exist or you do not have the rights to access it.", attachment.id))
 
+    def _get_access_mode(self, mode, is_attachment_owner, res_model):
+        access_mode = super()._get_access_mode(mode, is_attachment_owner, res_model)
+        if access_mode == 'write' and is_attachment_owner:
+            access_mode = getattr(self.env[res_model], '_mail_post_access', 'write')
+        return access_mode
+
     def _post_add_create(self, **kwargs):
         """ Overrides behaviour when the attachment is created through the controller
         """
