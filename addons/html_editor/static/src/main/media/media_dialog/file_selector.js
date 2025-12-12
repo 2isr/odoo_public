@@ -252,11 +252,11 @@ export class FileSelector extends Component {
     }
 
     get attachmentsDomain() {
-        const domain = [
-            "&",
-            ["res_model", "=", this.props.resModel],
-            ["res_id", "=", this.props.resId || 0],
-        ];
+        const resIds = [0];
+        if (this.props.resId) {
+            resIds.push(this.props.resId);
+        }
+        const domain = ["&", ["res_model", "=", this.props.resModel], ["res_id", "in", resIds]];
         domain.unshift("|", ["public", "=", true]);
         domain.push(["name", "ilike", this.state.needle]);
         return domain;
