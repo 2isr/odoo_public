@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import logging
 import os
-from datetime import UTC
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from odoo import _, api, fields, models, SUPERUSER_ID
@@ -31,6 +31,18 @@ class EventRegistration(models.Model):
          """
         return str(int.from_bytes(os.urandom(8), 'little'))
 
+    @api.model
+    def _default_event_ticket_id(self):
+        if def_event_id := self.env.context.get('default_event_id'):
+            return self.env['event.event'].browse(def_event_id).event_ticket_ids[0].id if self.env['event.event'].browse(def_event_id).event_ticket_ids else False
+
+    @api.model
+    def _default_remaining_entries(self):
+        if def_event_id := self.env.context.get('default_event_id'):
+            return (self.env['event.event'].browse(def_event_id).event_ticket_ids[0].entry_limit if self.env['event.event'].browse(def_event_id).event_ticket_ids else 1)
+        else:
+            return 1
+
     # event
     event_id = fields.Many2one(
         'event.event', string='Event', required=True, tracking=True, index=True)
@@ -39,7 +51,7 @@ class EventRegistration(models.Model):
         "event.slot", string="Slot", ondelete='restrict', tracking=True, index="btree_not_null",
         domain="[('event_id', '=', event_id)]")
     event_ticket_id = fields.Many2one(
-        'event.event.ticket', string='Ticket Type', ondelete='restrict', tracking=True, index='btree_not_null')
+        'event.event.ticket', string='Ticket Type', ondelete='restrict', tracking=True, index='btree_not_null', default=lambda self: self._default_event_ticket_id())
     active = fields.Boolean(default=True)
     barcode = fields.Char(string='Barcode', default=lambda self: self._get_random_barcode(), readonly=True, copy=False)
     # utm informations
@@ -78,6 +90,8 @@ class EventRegistration(models.Model):
              'Registered: registrations considered taken by a client\n'
              'Attended: registrations for which the attendee attended the event\n'
              'Cancelled: registrations cancelled manually')
+    remaining_entries = fields.Integer(string="Remaining Entries", default=lambda self: self._default_remaining_entries(), tracking=True)
+    attendances_ids = fields.One2many('event.registration.attendance', 'registration_id', string='Attendances')
     # questions
     registration_answer_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Answers')
     registration_answer_choice_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Selection Answers',
@@ -249,8 +263,14 @@ class EventRegistration(models.Model):
             if event_id and attendee.event_id.id != event_id:
                 status = 'need_manual_confirmation'
             else:
-                attendee.action_set_done()
+                attendee.remaining_entries -= 1
+                self.env['event.registration.attendance'].create({
+                    'registration_id': attendee.id,
+                    'attendance_date': datetime.today(),
+                })
                 status = 'confirmed_registration'
+                if attendee.remaining_entries < 1:
+                    attendee.action_set_done()
         else:
             status = 'already_registered'
         res.update({'status': status})
@@ -286,6 +306,10 @@ class EventRegistration(models.Model):
         confirming = vals.get('state') in {'open', 'done'}
         to_confirm = (self.filtered(lambda registration: registration.state in {'draft', 'cancel'})
                       if confirming else None)
+
+        if new_attendance_lines := vals.get('attendances_ids'):
+            vals.update({'remaining_entries': vals.get('remaining_entries', self.remaining_entries) - (len(new_attendance_lines) - len(self.attendances_ids))})
+
         ret = super().write(vals)
         if confirming:
             to_confirm._update_mail_schedulers()
@@ -466,4 +490,5 @@ class EventRegistration(models.Model):
             'badge_format': self.event_id.badge_format,
             'date_closed_formatted': format_date(env=self.env, value=self.date_closed, date_format='short') if self.date_closed else False,
             'is_date_closed_today': is_date_closed_today,
+            'remaining_entries': self.remaining_entries,
         }

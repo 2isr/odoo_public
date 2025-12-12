@@ -44,11 +44,6 @@ export class EventRegistrationSummaryDialog extends Component {
     }
 
     async onRegistrationConfirm() {
-        if (this.registrationStatus.value !== "confirmed_registration") {
-            this.button.enabled = false
-            await this.orm.call("event.registration", "action_set_done", [this.registration.id]).catch(() => this.button.enabled = true);
-            this.registrationStatus.value = "confirmed_registration";
-        }
         this.props.close();
         if (this.props.model) {
             this.props.model.load();
