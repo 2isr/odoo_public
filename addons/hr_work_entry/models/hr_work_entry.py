@@ -326,3 +326,6 @@ class HrWorkEntry(models.Model):
         if len(self.env.companies.country_id.ids) > 1:
             return [('country_id', '=', False)]
         return ['|', ('country_id', '=', False), ('country_id', 'in', self.env.companies.country_id.ids)]
+
+    def _work_entry_fields_to_nullify(self):
+        return ['active']
