@@ -758,6 +758,9 @@ patch(PosStore.prototype, {
         await super.postSyncAllOrders(orders);
 
         for (const order of orders) {
+            if (!order.finalized) {
+                continue;
+            }
             for (const line of order.lines) {
                 if (line.uuid in this.couponByLineUuidCache) {
                     line.update({
