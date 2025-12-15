@@ -149,6 +149,7 @@ export class QuickReorder extends Interaction {
         wSaleUtils.updateCartNavBar(data);
         wSaleUtils.updateQuickReorderSidebar(data);
         this.services['public.interactions'].startInteractions(websiteSale);
+        this.services.cart.showWarning(data.warning);
 
         // Move the focus to the next quantity input.
         this._focusNextQuantityInput(currentButtonIndex);

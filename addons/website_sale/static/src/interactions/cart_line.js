@@ -80,7 +80,7 @@ export class CartLine extends Interaction {
         wSaleUtils.updateCartNavBar(data);
         wSaleUtils.updateQuickReorderSidebar(data);
         this.services['public.interactions'].startInteractions(websiteSale);
-        wSaleUtils.showWarning(data.warning);
+        this.services.cart.showWarning(data.warning);
         // Propagate the change to the express checkout forms.
         this.env.bus.trigger('cart_amount_changed', [data.amount, data.minor_amount]);
     }
