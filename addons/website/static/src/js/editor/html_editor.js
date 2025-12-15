@@ -85,6 +85,10 @@ patch(LinkPopover.prototype, {
         };
     },
 
+    get showGearIcon() {
+        return !!this.env.services.website.currentWebsiteId;
+    },
+
     async loadOptionsSource(term) {
         const makeItem = (item) => ({
             cssClass: "ui-autocomplete-item",
