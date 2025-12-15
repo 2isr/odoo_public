@@ -16,7 +16,7 @@ registry.category("web_tour.tours").add('website_sale.complete_flow_1', {
         },
         {
             content: "Add one more storage box",
-            trigger: '.js_add_cart_json:eq(1)',
+            trigger: '.oi-plus:eq(1)',
             run: "click",
         },
         {
@@ -281,7 +281,7 @@ registry.category("web_tour.tours").add('website_sale.complete_flow_1', {
         },
         {
             content: "Add one more Storage Box Test",
-            trigger: '.js_add_cart_json:eq(1)',
+            trigger: '.css_quantity button:has(i.oi-plus)',
             run: "click",
         },
         {

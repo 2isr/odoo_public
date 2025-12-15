@@ -1116,6 +1116,7 @@
                             role="menuitem"
                             t-att-aria-label="c.name"
                         >
+                            <!-- TODO VFE label -->
                             <input
                                 type="radio"
                                 t-attf-name="wsale_categories_top_radios_{{parentCategoryId}}"
