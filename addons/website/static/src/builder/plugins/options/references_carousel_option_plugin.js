@@ -16,6 +16,7 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
         on_cloned_handlers: this.onCloned.bind(this),
         on_removed_handlers: this.onRemove.bind(this),
         change_current_options_containers_listeners: this.onSelectionChange.bind(this),
+        clean_for_save_handlers: this.cleanForSave.bind(this),
     };
 
     /**
@@ -23,39 +24,39 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
      * @param {HTMLElement} sliderEl - The slider element containing the items.
      */
     updateCarouselState(sliderEl) {
-        const itemEls = sliderEl.querySelectorAll('.s_references_carousel_item');
+        const itemEls = sliderEl.querySelectorAll(".s_references_carousel_item");
 
         // Update positions of all items
         itemEls.forEach((itemEl, index) => {
-            itemEl.style.setProperty('--position', index + 1);
+            itemEl.style.setProperty("--position", index + 1);
         });
 
         // Update the quantity on the slider
-        sliderEl.style.setProperty('--quantity', itemEls.length);
+        sliderEl.style.setProperty("--quantity", itemEls.length);
     }
 
     // Apply the 'snippet-selected' class to the inner slider when it is
     // selected in the editor to style it(pause the animation)
     onSelectionChange(containers) {
         // Find all inner sliders in the document
-        const allInnerSlidersEls = this.editable.querySelectorAll('.s_references_carousel_slider');
+        const allInnerSlidersEls = this.editable.querySelectorAll(".s_references_carousel_slider");
 
         // Add or remove the 'snippet-selected' class to all inner sliders
-        allInnerSlidersEls.forEach(innerSliderEl => {
-            const wasSelected = innerSliderEl.classList.contains('snippet-selected');
-            const isSelected = containers.some(container => container.element === innerSliderEl);
+        allInnerSlidersEls.forEach((innerSliderEl) => {
+            const wasSelected = innerSliderEl.classList.contains("snippet-selected");
+            const isSelected = containers.some((container) => container.element === innerSliderEl);
 
-            innerSliderEl.classList.toggle('snippet-selected', isSelected);
+            innerSliderEl.classList.toggle("snippet-selected", isSelected);
 
             // If we're deselecting the snippet, restart animations
             // to ensure newly cloned items are properly positioned
             if (wasSelected && !isSelected) {
                 requestAnimationFrame(() => {
-                    const itemEls = innerSliderEl.querySelectorAll('.s_references_carousel_item');
+                    const itemEls = innerSliderEl.querySelectorAll(".s_references_carousel_item");
                     // Restart animations: set to 'none', force reflow, then clear
-                    itemEls.forEach(itemEl => itemEl.style.animation = 'none');
+                    itemEls.forEach((itemEl) => (itemEl.style.animation = "none"));
                     innerSliderEl.offsetHeight; // Force browser reflow
-                    itemEls.forEach(itemEl => itemEl.style.animation = '');
+                    itemEls.forEach((itemEl) => (itemEl.style.animation = ""));
                 });
             }
         });
@@ -63,12 +64,12 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
 
     onCloned({ cloneEl }) {
         // Check if the cloned element is a carousel item
-        if (!cloneEl.matches('.s_references_carousel .s_references_carousel_item')) {
+        if (!cloneEl.matches(".s_references_carousel .s_references_carousel_item")) {
             return;
         }
 
         // Update the position and quantity
-        const sliderEl = cloneEl.closest('.s_references_carousel_slider');
+        const sliderEl = cloneEl.closest(".s_references_carousel_slider");
         if (sliderEl) {
             this.updateCarouselState(sliderEl);
         }
@@ -78,7 +79,7 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
         // Find the slider element - when deleting a carousel item, nextTargetEl
         // will be a sibling item or a parent element within the slider.
         // If the slider itself is being deleted, we don't need to update anything.
-        const sliderEl = nextTargetEl.closest('.s_references_carousel_slider');
+        const sliderEl = nextTargetEl.closest(".s_references_carousel_slider");
 
         if (!sliderEl) {
             return;
@@ -86,6 +87,14 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
 
         this.updateCarouselState(sliderEl);
     }
+
+    cleanForSave({ root }) {
+        for (const el of root.querySelectorAll(".s_references_carousel_slider")) {
+            el.classList.remove("snippet-selected");
+        }
+    }
 }
 
-registry.category("website-plugins").add(ReferencesCarouselOptionPlugin.id, ReferencesCarouselOptionPlugin);
+registry
+    .category("website-plugins")
+    .add(ReferencesCarouselOptionPlugin.id, ReferencesCarouselOptionPlugin);

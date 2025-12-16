@@ -1,4 +1,8 @@
 .s_references_carousel {
+    .s_references_carousel_slider_wrapper {
+        overflow-x: clip;
+    }
+
     .s_references_carousel_slider {
         --speed: 5s;
         --height: 150px;
@@ -7,7 +11,6 @@
 
         height: var(--height);
         min-width: calc(var(--width) * var(--quantity));
-        overflow: hidden;
         mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
         position: relative;
     }
