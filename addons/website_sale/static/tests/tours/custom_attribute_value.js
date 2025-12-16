@@ -34,7 +34,7 @@ let optionVariantImage;
 registry.category("web_tour.tours").add("website_sale.custom_attribute_value_advanced", {
     steps: () => [
         {
-            trigger: 'a.js_add_cart_json:has(i.oi-plus)',
+            trigger: '.css_quantity button:has(i.oi-plus)',
             run: 'click',
         },
         {

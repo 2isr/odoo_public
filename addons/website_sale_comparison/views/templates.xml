@@ -25,8 +25,8 @@
                 <button
                     t-if="product_variant_id and attrib_categories"
                     class="btn o_add_compare"
-                    title="Compare"
-                    aria-label="Compare"
+                    title="Add to comparison"
+                    aria-label="Add to comparison"
                     t-att-data-product-id="product_variant_id"
                     t-att-data-product-template-id="product.id"
                 >
