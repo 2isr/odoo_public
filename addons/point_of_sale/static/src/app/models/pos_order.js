@@ -720,6 +720,18 @@ export class PosOrder extends PosOrderAccounting {
         );
     }
 
+    //TODO-manv: maybe useless since we only get the % of the discount?
+    getDiscountLineByTaxes(tax_ids) {
+        return this.lines?.find(
+            (line) =>
+                line.product_id.id === this.config.discount_product_id?.id &&
+                line.tax_ids
+                    .map((t) => t.id)
+                    .sort()
+                    .toString() === tax_ids.sort().toString()
+        );
+    }
+
     getName() {
         let name = this.floatingOrderName || "";
         if (this.isRefund) {
