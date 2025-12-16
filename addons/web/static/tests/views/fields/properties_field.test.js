@@ -1,4 +1,4 @@
-import { expect, getFixture, test } from "@odoo/hoot";
+import { animationFrame, expect, getFixture, mockDate, runAllTimers, test } from "@odoo/hoot";
 import {
     click,
     edit,
@@ -10,7 +10,6 @@ import {
     queryFirst,
     waitFor,
 } from "@odoo/hoot-dom";
-import { animationFrame, mockDate, runAllTimers } from "@odoo/hoot-mock";
 import { editTime, getPickerCell } from "@web/../tests/core/datetime/datetime_test_helpers";
 import {
     clickCancel,
@@ -45,7 +44,7 @@ async function changeType(propertyType) {
     const propertyTypeIndex = PROPERTY_TYPES.indexOf(propertyType);
     await click(".o_field_property_definition_type input");
     await animationFrame();
-    await click(`.o-dropdown--menu .dropdown-item:eq(${propertyTypeIndex})`);
+    await click(`.o_field_property_definition_type_menu .o-dropdown-item:eq(${propertyTypeIndex})`);
     await animationFrame();
 }
 
@@ -2675,7 +2674,7 @@ test("properties: monetary without currency_field", async () => {
 
     await click(".o_field_property_definition_type input");
     await animationFrame();
-    expect(`.o_field_property_definition_type_menu .o-dropdown-item:contains(Monetary) > div.text-muted`).toHaveAttribute("data-tooltip", "Not possible to create monetary field because there is no currency on current model.");
+    expect(`.o_field_property_definition_type_menu .o-dropdown-item.text-muted:contains(Monetary) > div`).toHaveAttribute("data-tooltip", "Not possible to create monetary field because there is no currency on current model.");
 });
 
 test("properties: monetary with currency_id", async () => {
@@ -2709,7 +2708,7 @@ test("properties: monetary with currency_id", async () => {
 
     await click(".o_field_property_definition_type input");
     await animationFrame();
-    expect(`.o_field_property_definition_type_menu .o-dropdown-item:contains(Monetary) > div:not(.text-muted)`).toHaveCount(1);
+    expect(`.o_field_property_definition_type_menu .o-dropdown-item:not(.text-muted):contains(Monetary)`).toHaveCount(1);
 
     await contains(`.o_field_property_definition_type_menu .o-dropdown-item:contains(Monetary)`).click();
     expect(`.o_field_property_definition_currency_field select`).toHaveText("Currency");
@@ -2755,7 +2754,7 @@ test("properties: monetary with multiple currency field", async () => {
 
     await click(".o_field_property_definition_type input");
     await animationFrame();
-    expect(`.o_field_property_definition_type_menu .o-dropdown-item:contains(Monetary) > div:not(.text-muted)`).toHaveCount(1);
+    expect(`.o_field_property_definition_type_menu .o-dropdown-item:not(.text-muted):contains(Monetary)`).toHaveCount(1);
 
     await contains(`.o_field_property_definition_type_menu .o-dropdown-item:contains(Monetary)`).click();
     expect(`.o_field_property_definition_currency_field select`).toHaveText("Currency\nAnother currency");
