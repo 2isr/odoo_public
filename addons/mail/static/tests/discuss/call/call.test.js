@@ -793,9 +793,8 @@ test("shows warning on infinite mirror effect (screen-sharing then fullscreen)",
     await contains("video");
     await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
     await click("button[title='Fullscreen']");
-    await contains(".o-discuss-CallInfiniteMirroringWarning");
     await contains(
-        ".o-discuss-CallInfiniteMirroringWarning:contains('To avoid the infinite mirror effect, please share a specific window or tab or another monitor.')"
+        ".o-discuss-Call-mainCards h2:contains('To avoid the infinite mirror effect, please share a specific window or tab or another monitor.')"
     );
     await contains("button:contains('Stream paused') i.fa-pause-circle-o");
     await hover(queryFirst("button:contains('Stream paused')"));
@@ -1155,4 +1154,61 @@ test("auto-focus participant video in one-to-one call in chat window", async () 
     await mockedRemote.updateUpload("camera", createVideoStream().getVideoTracks()[0]);
     await contains(".o-discuss-CallParticipantCard[title='Batman'] video");
     await contains(".o-discuss-CallParticipantCard", { count: 2 }); // card does not get focused in meeting view
+});
+
+test("call presentation bar behavior", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const partnerIds = pyEnv["res.partner"].create([
+        { name: "Member 1" },
+        { name: "Member 2" },
+        { name: "Member 3" },
+    ]);
+    const memberIds = pyEnv["discuss.channel.member"].create([
+        { channel_id: channelId, partner_id: partnerIds[0] },
+        { channel_id: channelId, partner_id: partnerIds[1] },
+        { channel_id: channelId, partner_id: partnerIds[2] },
+    ]);
+    const env = await start();
+    const network = await makeMockRtcNetwork({ env, channelId });
+    const rtc = env.services["discuss.rtc"];
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await contains(".o-discuss-Call");
+    await click("button[title='Share Screen']");
+    rtc.screenAudioTrack = streams.at(-1).getTracks()[0];
+    await contains(".o-discuss-callPresentationBar");
+    await contains(".o-discuss-callPresentationBar-presenterLabel", { text: "You are presenting" });
+    await contains(".o-discuss-callPresentationBar .presentationAudio-container");
+    const remotes = memberIds.map((memberId) => network.makeMockRemote(memberId));
+    for (const remote of remotes) {
+        await remote.updateConnectionState("connected");
+    }
+    await remotes[0].updateUpload("screen", createVideoStream().getVideoTracks()[0]);
+    await click("button[title='Stop presenting']");
+    await contains(".o-discuss-callPresentationBar-presenterLabel", {
+        text: "Member 1 is presenting",
+    });
+    await contains(".o-discuss-callPresentationBar .presentationAudio-container", { count: 0 });
+    await contains("button[title='Stop presenting']", { count: 0 });
+    await remotes[1].updateUpload("screen", createVideoStream().getVideoTracks()[0]);
+    await contains(".o-discuss-callPresentationBar-presenterLabel", {
+        text: "Member 2 is presenting",
+    });
+    await click(".o-discuss-CallParticipantCard:not(.o-inset)[title='Member 2']");
+    await contains(".o-discuss-callPresentationBar-presenterLabel", {
+        text: "Member 1 and Member 2 are presenting",
+    });
+    await remotes[2].updateUpload("screen", createVideoStream().getVideoTracks()[0]);
+    await contains(".o-discuss-callPresentationBar-presenterLabel", {
+        text: "Member 3 is presenting",
+    });
+    await click(".o-discuss-CallParticipantCard:not(.o-inset)[title='Member 3']");
+    await contains(".o-discuss-callPresentationBar-presenterLabel", {
+        text: "Member 1, Member 2 and 1 more are presenting",
+    });
+    for (const remote of remotes) {
+        await remote.updateUpload("screen", null);
+    }
+    await contains(".o-discuss-callPresentationBar", { count: 0 });
 });
