@@ -1,7 +1,26 @@
 import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product_screen";
+import { useEffect } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 
 patch(ProductScreen.prototype, {
+    setup() {
+        super.setup();
+        useEffect(
+            (order) => {
+                const discountLines = order?.discountLines;
+                if (discountLines) {
+                    const percentage = order.globalDiscountPc;
+                    const hasDelDiscountLine = discountLines.some((line) => line.price_unit === 0);
+                    if (percentage && !hasDelDiscountLine) {
+                        this.pos.applyDiscount(percentage, order);
+                    } else {
+                        discountLines.forEach((line) => line.delete());
+                    }
+                }
+            },
+            () => [this.currentOrder, this.currentOrder.currencyDisplayPriceIncl]
+        );
+    },
     getNumpadButtons() {
         const buttons = super.getNumpadButtons();
         if (!this.currentOrder?.getSelectedOrderline()?.isDiscountLine) {
@@ -14,19 +33,5 @@ patch(ProductScreen.prototype, {
             }
             return button;
         });
-    },
-    async addProductToOrder(product) {
-        await super.addProductToOrder(product);
-        const discountLine = this.currentOrder.getDiscountLine();
-        if (discountLine) {
-            const percentage = discountLine.extra_tax_data?.discount_percentage;
-            if (percentage) {
-                const selectLine = this.currentOrder?.getSelectedOrderline();
-                await this.pos.applyDiscount(percentage, this.currentOrder);
-                this.pos.selectOrderLine(this.currentOrder, selectLine);
-            } else {
-                discountLine.delete();
-            }
-        }
     },
 });

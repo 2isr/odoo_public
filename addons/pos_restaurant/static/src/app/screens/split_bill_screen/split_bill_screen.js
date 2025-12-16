@@ -88,7 +88,7 @@ export class SplitBillScreen extends Component {
     }
 
     async paySplittedOrder() {
-        const totalQty = this.currentOrder.lines.reduce((sum, line) => sum + line.qty, 0);
+        const totalQty = this.currentOrder.totalQuantity;
         const selectedQty = this.getNumberOfProducts();
 
         if (selectedQty > 0 && selectedQty < totalQty) {
@@ -102,17 +102,17 @@ export class SplitBillScreen extends Component {
     async transferSplittedOrder(event) {
         // Prevents triggering the 'startTransferOrder' event listener
         event.stopPropagation();
-        if (this.getNumberOfProducts() > 0) {
+        const totalQty = this.currentOrder.totalQuantity;
+        const selectedQty = this.getNumberOfProducts();
+        if (selectedQty > 0 && selectedQty !== totalQty) {
             this.isTransferred = true;
             await this.createSplittedOrder();
         }
         this.pos.startTransferOrder();
     }
-    getGlobalDiscountPc(order = this.currentOrder) {
-        return order.getDiscountLine()?.extra_tax_data?.discount_percentage;
-    }
+
     async handleDiscountLines(originalOrder, newOrder) {
-        const discountPercentage = this.getGlobalDiscountPc(originalOrder);
+        const discountPercentage = originalOrder.globalDiscountPc;
         if (discountPercentage) {
             await this.pos.applyDiscount(discountPercentage, originalOrder);
             if (!this.isTransferred) {
