@@ -402,6 +402,16 @@ class DiscussChannel(models.Model):
         for channel in self:
             channel.livechat_week_day = str(channel.create_date.weekday())
 
+    def _compute_visibility_policy(self):
+        livechats = self.filtered(lambda c: c.channel_type == "livechat")
+        livechats.filtered(lambda c: not c.visibility_policy).visibility_policy = "member"
+        super(DiscussChannel, self - livechats)._compute_visibility_policy()
+
+    def _compute_membership_policy(self):
+        livechats = self.filtered(lambda c: c.channel_type == "livechat")
+        livechats.filtered(lambda c: not c.membership_policy).membership_policy = "invite"
+        super(DiscussChannel, self - livechats)._compute_membership_policy()
+
     def _sync_field_names(self, res):
         super()._sync_field_names(res)
         res[None].one(
