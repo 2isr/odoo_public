@@ -145,8 +145,13 @@ class PaymentTransaction(models.Model):
 
         reference = f'{self.reference} - {self.provider_reference or ""}'
 
+        inbound_pm_lines_domain = (
+            [('code', '=', 'manual')]
+            if self.provider_id.custom_mode == 'wire_transfer'
+            else [('payment_provider_id', '=', self.provider_id)]
+        )
         payment_method_line = self.provider_id.journal_id.inbound_payment_method_line_ids\
-            .filtered(lambda l: l.payment_provider_id == self.provider_id)
+            .filtered_domain(inbound_pm_lines_domain)
         payment_values = {
             'amount': abs(self.amount),  # A tx may have a negative amount, but a payment must >= 0
             'payment_type': 'inbound' if self.amount > 0 else 'outbound',
