@@ -118,6 +118,7 @@ test("add social medias", async () => {
         "td:has([data-action-param='facebook']) + td [data-action-id='toggleRecordedSocialMediaLink'] input[type=checkbox]";
     await contains(toggleFacebookSelector).click();
     expect(facebookLinkSelector).toHaveCount(1);
+    expect(":iframe .s_social_media .small_social_icon").toHaveCount(1);
     await contains(toggleFacebookSelector).click();
     expect(facebookLinkSelector).toHaveCount(0);
 
