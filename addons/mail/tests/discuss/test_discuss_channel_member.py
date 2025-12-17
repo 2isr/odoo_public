@@ -45,7 +45,11 @@ class TestDiscussChannelMember(MailCommon):
             'channel_type': 'channel',
             'group_public_id': cls.secret_group.id,
         })
-        cls.public_channel = cls.env['discuss.channel']._create_channel(group_id=None, name='Public channel of user 1')
+        cls.public_channel = cls.env["discuss.channel"]._create_channel(
+            name="Public channel of user 1",
+            membership_policy="open",
+            visibility_policy="public",
+        )
         (cls.group | cls.group_restricted_channel | cls.public_channel).channel_member_ids.unlink()
 
     # ------------------------------------------------------------
@@ -238,7 +242,11 @@ class TestDiscussChannelMember(MailCommon):
     # ------------------------------------------------------------
 
     def test_unread_counter_with_message_post(self):
-        channel_as_user_1 = self.env['discuss.channel'].with_user(self.user_1)._create_channel(group_id=None, name='Public channel')
+        channel_as_user_1 = (
+            self.env["discuss.channel"]
+            .with_user(self.user_1)
+            ._create_channel(name="Public channel", visibility_policy="public")
+        )
         channel_as_user_1.with_user(self.user_1)._add_members(users=self.user_1)
         channel_as_user_1.with_user(self.user_1)._add_members(users=self.user_2)
         channel_1_rel_user_2 = self.env['discuss.channel.member'].search([
@@ -255,8 +263,8 @@ class TestDiscussChannelMember(MailCommon):
         self.assertEqual(channel_1_rel_user_2.message_unread_counter, 1, "should have 1 unread message after someone else posted a message")
 
     def test_unread_counter_with_message_post_multi_channel(self):
-        channel_1_as_user_1 = self.env['discuss.channel'].with_user(self.user_1)._create_channel(group_id=None, name='wololo channel')
-        channel_2_as_user_2 = self.env['discuss.channel'].with_user(self.user_2)._create_channel(group_id=None, name='walala channel')
+        channel_1_as_user_1 = self.env['discuss.channel'].with_user(self.user_1)._create_channel(name='wololo channel')
+        channel_2_as_user_2 = self.env['discuss.channel'].with_user(self.user_2)._create_channel(name='walala channel')
         channel_1_as_user_1._add_members(users=self.user_2)
         channel_2_as_user_2._add_members(users=self.user_1)
         channel_2_as_user_2._add_members(users=self.user_3)
