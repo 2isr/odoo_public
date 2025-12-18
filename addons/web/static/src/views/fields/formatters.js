@@ -183,10 +183,72 @@ formatFloatFactor.extractOptions = ({ attrs, options }) => ({
  * we sometimes want to display something like 1:45 instead of 1.75, or 0:15
  * instead of 0.25.
  *
+ * @param {import("./parsers").Duration} value
+ * @param {Object} [options]
+ * @param {boolean} [options.showSeconds] if true, format like ?1h 30m 20s otherwise, format like 1h 30m
+ * @param {boolean} [options.numeric] if true, show the duration in the format set on the language
+ * @param {import("./parsers").UnitOfTime} [options.unitOfTime="hours"] The unit of mesure for the duration
+ * @returns {string}
+ */
+export function formatDuration(value, options = {}) {
+    if (value === false) {
+        return "";
+    }
+
+    let seconds = (value.hours || 0) * 3600 + (value.minutes || 0) * 60 + (value.seconds || 0);
+    let isNegative;
+    let unitOfTime = options.unitOfTime || "hours"
+
+    if (seconds < 0) {
+        isNegative = true;
+        seconds = Math.abs(seconds);
+    }
+
+    const duration = luxon.Interval.fromDateTimes(
+        luxon.DateTime.fromSeconds(0),
+        luxon.DateTime.fromSeconds(seconds)
+    ).toDuration(["hours", "minutes", "seconds"]);
+
+    let formattedValue = "";
+    if (options.numeric) {
+        formattedValue = duration.toFormat("h:mm:ss");
+        if (options.showSeconds === false) {
+            formattedValue = formattedValue.substring(0, formattedValue.length - 3);
+        }
+    } else {
+        formattedValue = duration.toHuman({ unitDisplay: "narrow" });
+        formattedValue = formattedValue.replaceAll(",", "");
+        if (unitOfTime !== "hours" && duration.hours === 0) {
+            formattedValue = formattedValue.replace("0h", "");
+        }
+        if (unitOfTime !== "seconds" && duration.seconds === 0) {
+            formattedValue = formattedValue.replace("0s", "");
+        }
+        if (unitOfTime !== "minutes" && (duration.hours === 0 || duration.seconds == 0) && duration.minutes == 0) {
+            formattedValue = formattedValue.replace("0m", "");
+        }
+        if (options.showSeconds === false) {
+            formattedValue = formattedValue.replace(/\d+(\.\d+)?s/, "");
+        }
+        formattedValue = formattedValue.trim();
+    }
+
+    return `${isNegative ? "-" : ""}${formattedValue}`;
+}
+formatDuration.extractOptions = ({ options }) => ({
+    showSeconds: options.show_seconds,
+    numeric: options.numeric,
+});
+
+/**
+ * Returns a string representing a time value, from a float.  The idea is that
+ * we sometimes want to display something like 1:45 instead of 1.75, or 0:15
+ * instead of 0.25.
+ *
  * @param {number | false} value
  * @param {Object} [options]
  * @param {boolean} [options.noLeadingZeroHour] if true, format like 1:30 otherwise, format like 01:30
- * @param {boolean} [options.displaySeconds] if true, format like ?1:30:00 otherwise, format like ?1:30
+ * @param {boolean} [options.showSeconds] if true, format like ?1:30:00 otherwise, format like ?1:30
  * @returns {string}
  */
 export function formatFloatTime(value, options = {}) {
@@ -201,7 +263,7 @@ export function formatFloatTime(value, options = {}) {
     // Although looking quite overkill, the following lines ensures that we do
     // not have float issues while still considering that 59s is 00:00.
     let min = milliSecLeft / 60000;
-    if (options.displaySeconds) {
+    if (options.showSeconds) {
         min = Math.floor(min);
     } else {
         min = Math.round(min);
@@ -215,13 +277,13 @@ export function formatFloatTime(value, options = {}) {
         hour = String(hour).padStart(2, "0");
     }
     let sec = "";
-    if (options.displaySeconds) {
+    if (options.showSeconds) {
         sec = ":" + String(Math.floor((milliSecLeft % 60000) / 1000)).padStart(2, "0");
     }
     return `${isNegative ? "-" : ""}${hour}:${min}${sec}`;
 }
 formatFloatTime.extractOptions = ({ options }) => ({
-    displaySeconds: options.displaySeconds,
+    showSeconds: options.show_seconds,
 });
 
 /**

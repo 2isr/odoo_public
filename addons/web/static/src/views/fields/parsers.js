@@ -5,6 +5,15 @@ import { registry } from "@web/core/registry";
 import { escapeRegExp } from "@web/core/utils/strings";
 import { ArithmeticOperation } from "@web/model/relational_model/operation";
 
+/**
+ * @typedef Duration
+ * @property {number} hours
+ * @property {number} minutes
+ * @property {number} seconds
+ *
+ * @typedef {"hours"|"minutes"|"seconds"} UnitOfTime
+ */
+
 // -----------------------------------------------------------------------------
 // Helpers
 // -----------------------------------------------------------------------------
@@ -116,6 +125,106 @@ export function parseFloatTime(value) {
     const hours = parseInteger(values[0]);
     const minutes = parseInteger(values[1]);
     return sign * (hours + minutes / 60);
+}
+
+/**
+ *
+ * @param {String} value
+ * @param {UnitOfTime} unitOfTime
+ */
+export function parseFloatDuration(value, unitOfTime) {
+    const duration = parseDuration(value, unitOfTime);
+
+    if (unitOfTime === "hours") {
+        return duration.hours + duration.minutes / 60 + duration.seconds / 3600;
+    } else if (unitOfTime === "minutes") {
+        return duration.hours * 60 + duration.minutes + duration.seconds / 60;
+    } else {
+        return duration.hours * 3600 + duration.minutes * 60 + duration.seconds;
+    }
+}
+
+/**
+ *
+ * @param {String} value
+ * @param {UnitOfTime} unitOfTime
+ * @return {Duration}
+ */
+export function parseDuration(value, unitOfTime) {
+    let isNegative;
+    const duration = {
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+    };
+
+    if (!value) {
+        return duration;
+    }
+
+    if (value[0] === "-") {
+        isNegative = true;
+        value = value.substring(1);
+    }
+
+    value = value.replaceAll(" ", "");
+    value = value
+        .replaceAll(localization.decimalPoint, ".")
+        .replaceAll(localization.thousandsSep, "");
+
+    // Single number
+    if (!isNaN(value)) {
+        duration[unitOfTime] = Number(value);
+        value = "";
+    }
+
+    // 12:30:45 format
+    else if (value.match(/\d+:\d*(:\d*)?/)) {
+        const result = value.split(":");
+        let unitOfTimeFound = result.length === 3;
+        let i = 0;
+        for (const key of Object.keys(duration)) {
+            if (!unitOfTimeFound && key === unitOfTime) {
+                unitOfTimeFound = true;
+            }
+
+            if (unitOfTimeFound) {
+                duration[key] = parseInt(result[i]) || 0;
+                i++;
+            }
+        }
+        value = "";
+    }
+
+    // 12h 30m 45s format
+    else {
+        const regexTimes = {
+            hours: /(\d+)h/,
+            minutes: /(\d+)m/,
+            seconds: /(\d+)s/,
+        };
+
+        let temp;
+        if ((temp = value.match(regexTimes.hours))) {
+            duration.hours = parseInt(temp[1]);
+            value = value.replace(regexTimes.hours, "");
+        }
+        if ((temp = value.match(regexTimes.minutes) || value.match(/^(\d+$)/))) {
+            duration.minutes = parseInt(temp[1]);
+            value = value.replace(/^\d+$/, "");
+            value = value.replace(regexTimes.minutes, "");
+        }
+        if ((temp = value.match(regexTimes.seconds) || value.match(/^(\d+)$/))) {
+            duration.seconds = parseInt(temp[1]);
+        }
+    }
+
+    if (isNegative) {
+        duration.hours = -duration.hours;
+        duration.minutes = -duration.minutes;
+        duration.seconds = -duration.seconds;
+    }
+    return duration;
 }
 
 /**
