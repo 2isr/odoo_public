@@ -29,6 +29,12 @@ const DiscussSidebarCategoryPatch = {
         }
         return actions;
     },
+    get isToggleFoldDisabled() {
+        if (this.category.eq(this.store.discuss.livechatLookingForHelpCategory)) {
+            return false;
+        }
+        return super.isToggleFoldDisabled;
+    },
 };
 
 /** @type {DiscussSidebarChannel} */
