@@ -109,6 +109,7 @@ class HrLeaveType(models.Model):
         ('half_day', 'Half-Day'),
         ('hour', 'Hours')], default='day', string='Duration Type', required=True)
     unpaid = fields.Boolean('Is Unpaid', default=False)
+    default_duration = fields.Float("Default Duration")
     include_public_holidays_in_duration = fields.Boolean('Ignore Public Holidays', default=False, help="Public holidays should be counted in the leave duration when applying for leaves")
     leave_notif_subtype_id = fields.Many2one('mail.message.subtype', string='Time Off Notification Subtype', default=lambda self: self.env.ref('hr_holidays.mt_leave', raise_if_not_found=False))
     allocation_notif_subtype_id = fields.Many2one('mail.message.subtype', string='Allocation Notification Subtype', default=lambda self: self.env.ref('hr_holidays.mt_leave_allocation', raise_if_not_found=False))
