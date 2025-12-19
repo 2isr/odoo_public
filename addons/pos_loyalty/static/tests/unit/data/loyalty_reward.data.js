@@ -74,6 +74,24 @@ export class LoyaltyReward extends models.ServerModel {
             reward_product_uom_id: false,
             reward_product_domain: "[]",
         },
+        {
+            id: 3,
+            description: "Gift Card Reward",
+            program_id: 3,
+            reward_type: "discount",
+            required_points: 1,
+            clear_wallet: false,
+            currency_id: 1,
+            discount: 1,
+            discount_mode: "per_point",
+            discount_applicability: "order",
+            all_discount_product_ids: [],
+            is_global_discount: true,
+            discount_max_amount: 0,
+            discount_line_product_id: 100,
+            reward_product_id: false,
+            multi_product: false,
+        },
     ];
 }
 
