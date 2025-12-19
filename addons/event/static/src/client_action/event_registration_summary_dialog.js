@@ -43,7 +43,7 @@ export class EventRegistrationSummaryDialog extends Component {
         return this.registrationStatus.value === "need_manual_confirmation";
     }
 
-    async onRegistrationConfirm() {
+    async onRegistrationClose() {
         this.props.close();
         if (this.props.model) {
             this.props.model.load();
@@ -56,6 +56,7 @@ export class EventRegistrationSummaryDialog extends Component {
     async undoRegistration() {
         if (["confirmed_registration", "already_registered"].includes(this.registrationStatus.value)) {
             await this.orm.call("event.registration", "action_confirm", [this.registration.id]);
+            await this.orm.call("event.registration", "cancel_last_attendance", [this.registration.id]);
         } else if (this.registrationStatus.value == "unconfirmed_registration") {
             await this.orm.call("event.registration", "action_set_draft", [this.registration.id]);
         }

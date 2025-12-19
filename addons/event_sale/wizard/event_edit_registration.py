@@ -36,6 +36,7 @@ class RegistrationEditor(models.TransientModel):
                 'event_id': reg.event_id.id,
                 'event_slot_id': reg.event_slot_id.id,
                 'event_ticket_id': reg.event_ticket_id.id,
+                'remaining_entries': reg.event_ticket_id.entry_limit,
                 'registration_id': reg.id,
                 'name': reg.name,
                 'email': reg.email,
@@ -47,6 +48,7 @@ class RegistrationEditor(models.TransientModel):
                 'event_id': so_line.event_id.id,
                 'event_slot_id': so_line.event_slot_id.id,
                 'event_ticket_id': so_line.event_ticket_id.id,
+                'remaining_entries': so_line.event_ticket_id.entry_limit,
                 'sale_order_line_id': so_line.id,
                 'name': so_line.order_partner_id.name,
                 'email': so_line.order_partner_id.email,
@@ -83,6 +85,7 @@ class RegistrationEditorLine(models.TransientModel):
     registration_id = fields.Many2one('event.registration', 'Original Registration')
     event_slot_id = fields.Many2one('event.slot', string='Event Slot')
     event_ticket_id = fields.Many2one('event.event.ticket', string='Event Ticket')
+    remaining_entries = fields.Integer(string='Remaining Entries')
     email = fields.Char(string='Email')
     phone = fields.Char(string='Phone')
     name = fields.Char(string='Name')
@@ -100,6 +103,7 @@ class RegistrationEditorLine(models.TransientModel):
                 'event_id': self.event_id.id,
                 'event_slot_id': self.event_slot_id.id,
                 'event_ticket_id': self.event_ticket_id.id,
+                'remaining_entries': self.remaining_entries,
                 'sale_order_id': self.editor_id.sale_order_id.id,
                 'sale_order_line_id': self.sale_order_line_id.id,
             })

@@ -121,6 +121,7 @@ class EventRegistration(models.Model):
                 'event_id': so_line.event_id.id,
                 'event_slot_id': so_line.event_slot_id.id,
                 'event_ticket_id': so_line.event_ticket_id.id,
+                'remaining_entries': so_line.event_ticket_id.entry_limit,
                 'sale_order_id': so_line.order_id.id,
                 'sale_order_line_id': so_line.id,
             }

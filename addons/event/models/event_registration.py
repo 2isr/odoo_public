@@ -40,7 +40,9 @@ class EventRegistration(models.Model):
     def _default_remaining_entries(self):
         if def_event_id := self.env.context.get('default_event_id'):
             return (self.env['event.event'].browse(def_event_id).event_ticket_ids[0].entry_limit if self.env['event.event'].browse(def_event_id).event_ticket_ids else 1)
-        else:
+        elif self.event_ticket_id:
+            return self.event_ticket_id.entry_limit
+        elif self.remaining_entries == 0:
             return 1
 
     # event
@@ -91,7 +93,8 @@ class EventRegistration(models.Model):
              'Attended: registrations for which the attendee attended the event\n'
              'Cancelled: registrations cancelled manually')
     remaining_entries = fields.Integer(string="Remaining Entries", default=lambda self: self._default_remaining_entries(), tracking=True)
-    attendances_ids = fields.One2many('event.registration.attendance', 'registration_id', string='Attendances')
+    attendances_ids = fields.One2many('event.registration.attendance', 'registration_id', string='Attendances', tracking=True)
+    attendance_last_lines_amount = fields.Integer(string="Attendance lines amount", default=0)
     # questions
     registration_answer_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Answers')
     registration_answer_choice_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Selection Answers',
@@ -247,6 +250,14 @@ class EventRegistration(models.Model):
             country = self.partner_id.country_id or self.event_id.country_id or self.env.company.country_id
             self.phone = self._phone_format(fname='phone', country=country) or self.phone
 
+    @api.onchange('attendances_ids')
+    def _onchange_attendance_ids(self):
+        for record in self:
+            record.write({
+                'remaining_entries': record.remaining_entries - (len(record.attendances_ids) - record.attendance_last_lines_amount),
+                'attendance_last_lines_amount': len(record.attendances_ids),
+            })
+
     @api.model
     def register_attendee(self, barcode, event_id):
         attendee = self.search([('barcode', '=', barcode)], limit=1)
@@ -263,11 +274,12 @@ class EventRegistration(models.Model):
             if event_id and attendee.event_id.id != event_id:
                 status = 'need_manual_confirmation'
             else:
-                attendee.remaining_entries -= 1
+                attendee.remaining_entries -= 1 if attendee.remaining_entries > 0 else 0
                 self.env['event.registration.attendance'].create({
                     'registration_id': attendee.id,
                     'attendance_date': datetime.today(),
                 })
+                attendee.attendance_last_lines_amount = len(attendee.attendances_ids)
                 status = 'confirmed_registration'
                 if attendee.remaining_entries < 1:
                     attendee.action_set_done()
@@ -307,8 +319,8 @@ class EventRegistration(models.Model):
         to_confirm = (self.filtered(lambda registration: registration.state in {'draft', 'cancel'})
                       if confirming else None)
 
-        if new_attendance_lines := vals.get('attendances_ids'):
-            vals.update({'remaining_entries': vals.get('remaining_entries', self.remaining_entries) - (len(new_attendance_lines) - len(self.attendances_ids))})
+        if vals.get('remaining_entries', 1) < 0:
+            vals.update({'remaining_entries': 0})
 
         ret = super().write(vals)
         if confirming:
@@ -335,6 +347,9 @@ class EventRegistration(models.Model):
 
     def action_confirm(self):
         self.write({'state': 'open'})
+
+    def cancel_last_attendance(self):
+        self.write({'attendances_ids': [(2, self.attendances_ids[-1].id)], 'remaining_entries': self.remaining_entries + 1, 'attendance_last_lines_amount': self.attendance_last_lines_amount - 1})
 
     def action_set_done(self):
         """ Close Registration """

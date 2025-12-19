@@ -81,8 +81,9 @@
                             <field name="create_date" string="Registration Date" groups="base.group_no_one"/>
                             <field name="date_closed" groups="base.group_no_one"/>
                         </group>
-                        <group string="Transaction" name="transaction" groups="base.group_no_one">
+                        <group string="Transaction" name="transaction">
                             <field name="remaining_entries"/>
+                            <field name="attendance_last_lines_amount" invisible="True"/>
                         </group>
                         <group string="Marketing" name="utm_link" groups="base.group_no_one">
                             <field name="utm_campaign_id"/>
