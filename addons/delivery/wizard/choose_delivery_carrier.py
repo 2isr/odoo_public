@@ -64,6 +64,11 @@ class ChooseDeliveryCarrier(models.TransientModel):
         for rec in self:
             carriers = self.env['delivery.carrier'].search(self.env['delivery.carrier']._check_company_domain(rec.order_id.company_id))
             rec.available_carrier_ids = carriers.available_carriers(rec.order_id.partner_shipping_id, rec.order_id) if rec.partner_id else carriers
+            partner_carrier = (
+                self.with_company(self.company_id).partner_id.property_delivery_carrier_id
+                or self.with_company(self.company_id).partner_id.commercial_partner_id.property_delivery_carrier_id
+            )
+            rec.carrier_id = partner_carrier if partner_carrier.id in rec.available_carrier_ids.ids else False
 
     def _get_delivery_rate(self):
         vals = self.carrier_id.with_context(order_weight=self.total_weight).rate_shipment(self.order_id)
