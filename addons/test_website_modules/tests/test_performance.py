@@ -295,13 +295,19 @@ class TestWebsiteAllPerformance(TestWebsitePerformanceCommon, TestWebsitePriceLi
         self.assertIn(f'<img src="/web/image/product.template/{self.productA.product_tmpl_id.id}/', html)
         self.assertIn(f'<img src="/web/image/product.image/{self.product_images.ids[1]}/', html)
 
+<<<<<<< ad6b835e9133495faeda9d50af0ddfdd5ebe413a
         query_count = 49  # To increase this number you must ask the permission to al
+||||||| 532211471b6583d1e48a053ce480d3d180a4e654
+        query_count = 52  # To increase this number you must ask the permission to al
+=======
+        query_count = 51  # To increase this number you must ask the permission to al
+>>>>>>> ac71205e8025b4c339f17e3de31e0dc9e0161100
         queries = {
             'orm_signaling_registry': 1,
             'website': 1,
             'res_company': 2,
             'product_pricelist': 4,
-            'product_template': 6,
+            'product_template': 5,
             'product_tag': 1,
             'product_public_category': 4,
             'product_product': 1,
