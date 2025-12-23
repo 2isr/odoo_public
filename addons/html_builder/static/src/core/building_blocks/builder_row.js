@@ -1,4 +1,4 @@
-import { Component, useRef, useState } from "@odoo/owl";
+import { Component, useEffect, useRef, useState } from "@odoo/owl";
 import { uniqueId } from "@web/core/utils/functions";
 import { useService } from "@web/core/utils/hooks";
 import {
@@ -41,7 +41,10 @@ export class BuilderRow extends Component {
         }
 
         this.labelRef = useRef("label");
+        this.rootRef = useRef("root");
         this.tooltip = useService("tooltip");
+
+        useEffect(() => refreshSublevelLines(this.rootRef.el));
     }
 
     getLevelClass() {
@@ -82,3 +85,73 @@ export class BuilderRow extends Component {
         );
     }
 }
+
+function refreshSublevelLines(rowEl) {
+    const container = rowEl?.closest(".options-container");
+    if (!container) {
+        return;
+    }
+    alignSublevelLines(container);
+}
+
+// Recompute the vertical connector line for nested rows:
+// - Clears any previous offset on all rows.
+// - Skips hidden rows to avoid zero-size measurements.
+// - When a row comes back to a shallower level after deeper rows, stretch its
+//   line up to the last visible sibling of the same level.
+function alignSublevelLines(container) {
+    const rows = [...container.querySelectorAll(".hb-row")];
+    if (!rows.length) {
+        return;
+    }
+    const visibleRows = [];
+    for (const row of rows) {
+        const label = row.querySelector(":scope > .hb-row-label");
+        if (label) {
+            label.style.removeProperty("--o-hb-row-sublevel-top");
+        }
+        if (getComputedStyle(row).display !== "none") {
+            visibleRows.push(row);
+        }
+    }
+    for (let index = 0; index < visibleRows.length; index++) {
+        const row = visibleRows[index];
+        const level = getRowLevel(row);
+        if (!level) {
+            continue;
+        }
+        const previousRow = visibleRows[index - 1];
+        if (!previousRow || getRowLevel(previousRow) <= level) {
+            continue;
+        }
+        for (let previousIndex = index - 1; previousIndex >= 0; previousIndex--) {
+            if (getRowLevel(visibleRows[previousIndex]) === level) {
+                // Stretch the line up to the previous sibling of the same level.
+                applyLineOffset(row, visibleRows[previousIndex]);
+                break;
+            }
+        }
+    }
+}
+
+function applyLineOffset(row, previousRow) {
+    const label = row.querySelector(":scope > .hb-row-label");
+    const previousLabel = previousRow.querySelector(":scope > .hb-row-label");
+    if (!label || !previousLabel) {
+        return;
+    }
+    const offset = previousLabel.getBoundingClientRect().bottom - label.getBoundingClientRect().top;
+    if (offset < 0) {
+        label.style.setProperty("--o-hb-row-sublevel-top", `${offset}px`);
+    }
+}
+
+function getRowLevel(row) {
+    const match = [...row.classList].find((className) => className.startsWith("hb-row-sublevel-"));
+    if (!match) {
+        return 0;
+    }
+    return parseInt(match.replace("hb-row-sublevel-", ""), 10) || 0;
+}
+
+export { refreshSublevelLines };
