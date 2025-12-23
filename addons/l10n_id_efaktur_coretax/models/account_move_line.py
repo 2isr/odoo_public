@@ -24,16 +24,17 @@ class AccountMoveLine(models.Model):
 
         # Separate tax into the regular and luxury component
         ChartTemplate = self.env['account.chart.template'].with_company(self.company_id)
-        luxury_tax_group = ChartTemplate.ref('l10n_id_tax_group_luxury_goods', raise_if_not_found=False)
+        default_tax_group = ChartTemplate.ref('default_tax_group', raise_if_not_found=False)
+        non_luxury_tax_group = ChartTemplate.ref('l10n_id_tax_group_non_luxury_goods', raise_if_not_found=False)
+        regular_tax_groups = {default_tax_group, non_luxury_tax_group} - {False}
         stlg_tax_group = ChartTemplate.ref('l10n_id_tax_group_stlg', raise_if_not_found=False)
         zero_tax_group_0 = ChartTemplate.ref('l10n_id_tax_group_0', raise_if_not_found=False)
         zero_tax_group_exempt = ChartTemplate.ref('l10n_id_tax_group_exempt', raise_if_not_found=False)
         zero_tax_groups = {zero_tax_group_0, zero_tax_group_exempt} - {False}
 
         zero_tax = self.tax_ids.filtered(lambda tax: tax.tax_group_id in zero_tax_groups)
-        luxury_tax = self.tax_ids.filtered(lambda tax: tax.tax_group_id == luxury_tax_group)
         stlg_tax = self.tax_ids.filtered(lambda tax: tax.tax_group_id == stlg_tax_group)
-        regular_tax = self.tax_ids - luxury_tax - stlg_tax - zero_tax
+        regular_tax = self.tax_ids.filtered(lambda tax: tax.tax_group_id in regular_tax_groups)
 
         # "Price" is unit price calculation excluding tax and discount
         # "TotalDiscount" is total of "Price" * quantity * discount
