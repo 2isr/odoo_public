@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError, AccessError
 
 
 class PosPaymentMethod(models.Model):
@@ -139,6 +139,7 @@ class PosPaymentMethod(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            self._check_journal_access(vals)
             if vals.get('payment_method_type', False):
                 self._force_payment_method_type_values(vals, vals['payment_method_type'])
         return super().create(vals_list)
@@ -148,6 +149,7 @@ class PosPaymentMethod(models.Model):
             raise UserError(_('Please close and validate the following open PoS Sessions before modifying this payment method.\n'
                             'Open sessions: %s', (' '.join(self.open_session_ids.mapped('name')),)))
 
+        self._check_journal_access(vals)
         if 'payment_method_type' in vals:
             self._force_payment_method_type_values(vals, vals['payment_method_type'])
             return super().write(vals)
@@ -184,6 +186,14 @@ class PosPaymentMethod(models.Model):
         else:
             for name in disabled_fields_name:
                 vals[name] = False
+
+    @api.model
+    def _check_journal_access(self, vals):
+        if vals.get('journal_id', False):
+            journal_id = self.env['account.journal'].sudo().browse(vals['journal_id']).exists()
+            valid_company_ids = set(self.env.company.parent_ids.ids + self.env['res.company'].search([('id', 'child_of', self.env.company.id)]).ids)
+            if journal_id and journal_id.company_id.id not in valid_company_ids:
+                raise AccessError(_('You cannot use the bank account of another branch/company within your branch/company'))
 
     def copy_data(self, default=None):
         default = dict(default or {}, config_ids=[(5, 0, 0)])

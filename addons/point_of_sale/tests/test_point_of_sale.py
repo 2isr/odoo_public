@@ -2,6 +2,7 @@
 
 from odoo.fields import Command
 from odoo.tests.common import TransactionCase
+from odoo.exceptions import AccessError
 
 
 class TestPointOfSale(TransactionCase):
@@ -144,3 +145,23 @@ class TestPointOfSale(TransactionCase):
         models_to_filter = {'product.template': products_to_display}
         products_to_display = list(set(products_to_display) - set(session.filter_local_data(models_to_filter)['product.template']))
         self.assertEqual(products_to_display, [])
+
+    def test_journal_access_rights_for_payment_method(self):
+        "Ensure a POS payment method cannot use a bank journal belonging to another company."
+        company3 = self.env["res.company"].create({
+            'name': 'POS Company 3',
+            'currency_id': self.currency.id,
+        })
+        bank_journal_company3 = self.env['account.journal'].create({
+            'name': 'Bank Company 3',
+            'type': 'bank',
+            'company_id': company3.id,
+            'code': 'BNK3',
+            'sequence': 12,
+        })
+        with self.assertRaisesRegex(AccessError, 'You cannot use the bank account of another branch/company within your branch/company'):
+            self.env['pos.payment.method'].create({
+                'name': 'Bank Payment Method Company 3',
+                'journal_id': bank_journal_company3.id,
+                'company_id': company3.id,
+            })
