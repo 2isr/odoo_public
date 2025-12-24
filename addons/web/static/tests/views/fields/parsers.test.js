@@ -10,6 +10,7 @@ import {
     parseMonetary,
     parsePercentage,
 } from "@web/views/fields/parsers";
+import { parseDuration } from "../../../src/views/fields/parsers";
 
 beforeEach(makeMockEnv);
 
@@ -175,3 +176,15 @@ test("parseMonetary", () => {
     expect(parseMonetary("=1000,00 + 11122,00")).toBe(12122);
     expect(parseMonetary("=1000 + 11123")).toBe(12123);
 });
+
+
+test("parseDuration", () => {
+    expect(parseDuration("1h 30m 45s")).toEqual({hours: 1, minutes: 30, seconds: 45});
+
+    luxon.Settings.defaultLocale = "zh-CN"
+    expect(parseDuration("2小时5分钟30秒")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
+
+    luxon.Settings.defaultLocale = "ar-SY"
+    luxon.Settings.defaultNumberingSystem = undefined
+    expect(parseDuration("٢ س ٥ د ٣٠ ث")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
+})

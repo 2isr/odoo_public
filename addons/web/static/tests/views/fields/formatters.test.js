@@ -255,3 +255,20 @@ test("formatDuration", () => {
     expect(formatDuration({ minutes: -30 }, options)).toBe("-0:30:00");
     expect(formatDuration({ hours: -0.5 }, { ...options, showSeconds: false })).toBe("-0:30");
 });
+
+
+test("formatDuration special cases", () => {
+    expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 })).toBe("2h 5m 30s");
+
+    luxon.Settings.defaultLocale = "zh-CN"
+    expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 })).toBe("2小时5分钟30秒");
+    expect(formatDuration({ minutes: 120 })).toBe("2小时");
+
+    luxon.Settings.defaultLocale = "ar-SY"
+    expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 })).toBe("٢ س ٥ د ٣٠ ث");
+    expect(formatDuration({ minutes: 120 })).toBe("٢ س");
+    
+    // luxon.Settings.defaultLocale = "th-TH"
+    // expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 })).toBe("2ชม 5นาที และ30วิ");
+    // expect(formatDuration({ minutes: 120 })).toBe("2ชม");
+});

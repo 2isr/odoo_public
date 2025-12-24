@@ -144,6 +144,22 @@ export function parseFloatDuration(value, unitOfTime) {
     }
 }
 
+function normalizeNumber(str) {
+    const NUMERAL_MAPS = [
+        "٠١٢٣٤٥٦٧٨٩", // Arabic
+        "०१२३४५६७८९", // Devanagari (Hindi)
+        "๑๒๓๔๕๖๗๘๙๐", // Thai
+        "零一二三四五六七八九", // Chinese/Japanese/Korean
+    ];
+
+    for (const map of NUMERAL_MAPS) {
+        for (let i = 0; i < map.length; i++) {
+            str = str.replaceAll(map[i], i);
+        }
+    }
+    return str;
+}
+
 /**
  *
  * @param {String} value
@@ -198,24 +214,33 @@ export function parseDuration(value, unitOfTime) {
 
     // 12h 30m 45s format
     else {
+        const baseDurationFormat = luxon.Duration.fromObject(duration).toHuman({
+            unitDisplay: "narrow",
+        });
+        const unitsString = baseDurationFormat
+            .match(/[0٠०๑零](.*)[0٠०๑零](.*)[0٠०๑零](.*)/)
+            .slice(1);
+        unitsString[0] = unitsString[0].trim().slice(0, -1).trim();
+        unitsString[1] = unitsString[1].trim().slice(0, -1).trim();
+        unitsString[2] = unitsString[2].trim();
         const regexTimes = {
-            hours: /(\d+)h/,
-            minutes: /(\d+)m/,
-            seconds: /(\d+)s/,
+            hours: new RegExp("(.*)" + unitsString[0]),
+            minutes: new RegExp("(.*)" + unitsString[1]),
+            seconds: new RegExp("(.*)" + unitsString[2]),
         };
 
         let temp;
         if ((temp = value.match(regexTimes.hours))) {
-            duration.hours = parseInt(temp[1]);
+            duration.hours = parseInt(normalizeNumber(temp[1]));
             value = value.replace(regexTimes.hours, "");
         }
         if ((temp = value.match(regexTimes.minutes) || value.match(/^(\d+$)/))) {
-            duration.minutes = parseInt(temp[1]);
+            duration.minutes = parseInt(normalizeNumber(temp[1]));
             value = value.replace(/^\d+$/, "");
             value = value.replace(regexTimes.minutes, "");
         }
         if ((temp = value.match(regexTimes.seconds) || value.match(/^(\d+)$/))) {
-            duration.seconds = parseInt(temp[1]);
+            duration.seconds = parseInt(normalizeNumber(temp[1]));
         }
     }
 

@@ -197,7 +197,7 @@ export function formatDuration(value, options = {}) {
 
     let seconds = (value.hours || 0) * 3600 + (value.minutes || 0) * 60 + (value.seconds || 0);
     let isNegative;
-    let unitOfTime = options.unitOfTime || "hours"
+    let unitOfTime = options.unitOfTime || "hours";
 
     if (seconds < 0) {
         isNegative = true;
@@ -211,24 +211,36 @@ export function formatDuration(value, options = {}) {
 
     let formattedValue = "";
     if (options.numeric) {
-        formattedValue = duration.toFormat("h:mm:ss");
         if (options.showSeconds === false) {
-            formattedValue = formattedValue.substring(0, formattedValue.length - 3);
+            formattedValue = duration.toFormat("h:mm");
+        } else {
+            formattedValue = duration.toFormat("h:mm:ss");
         }
     } else {
-        formattedValue = duration.toHuman({ unitDisplay: "narrow" });
-        formattedValue = formattedValue.replaceAll(",", "");
-        if (unitOfTime !== "hours" && duration.hours === 0) {
-            formattedValue = formattedValue.replace("0h", "");
+        const baseDurationFormat = luxon.Duration.fromObject({
+            hours: 0,
+            minutes: 0,
+            seconds: 0,
+        }).toHuman({ unitDisplay: "narrow" });
+        const unitsString = baseDurationFormat.match(/[0٠०๑零](.*)[0٠०๑零](.*)[0٠०๑零](.*)/).slice(1);
+        const separator = unitsString[0].trim().slice(-1);
+        unitsString[0] = unitsString[0].trim().slice(0, -1).trim();
+        unitsString[1] = unitsString[1].trim().slice(0, -1).trim();
+        unitsString[2] = unitsString[2].trim();
+        
+        if (options.showSeconds === false) { 
+            delete duration.seconds;
+        }
+        
+        formattedValue = duration.toHuman({ unitDisplay: "narrow" }).replaceAll(separator, "");
+        if (unitOfTime !== "hours" && duration.hours === 0){
+            formattedValue = formattedValue.replace(new RegExp("[0٠०๑零][ ]?" + unitsString[0]), "");
         }
         if (unitOfTime !== "seconds" && duration.seconds === 0) {
-            formattedValue = formattedValue.replace("0s", "");
+            formattedValue = formattedValue.replace(new RegExp("[0٠०๑零][ ]?" + unitsString[2]), "");
         }
         if (unitOfTime !== "minutes" && (duration.hours === 0 || duration.seconds == 0) && duration.minutes == 0) {
-            formattedValue = formattedValue.replace("0m", "");
-        }
-        if (options.showSeconds === false) {
-            formattedValue = formattedValue.replace(/\d+(\.\d+)?s/, "");
+            formattedValue = formattedValue.replace(new RegExp("[0٠०๑零][ ]?" + unitsString[1]), "");
         }
         formattedValue = formattedValue.trim();
     }
