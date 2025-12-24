@@ -129,9 +129,9 @@
             <ColorPicker
                 onColorSelect.bind="onColorChange"
                 onColorPreview.bind="onColorPreview"
+                defaultColor="this.currentColorHex"
                 setOnCloseCallback.bind="props.setOnCloseCallback"
                 setOperationCallbacks.bind="props.setOperationCallbacks"
-                defaultColor="this.currentColorHex"
                 selectedColor="this.currentColorHex"
                 noTransparency="props.noTransparency"
             />
