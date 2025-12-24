@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Command
 from odoo.tools import float_compare, float_round
 from odoo.tools.misc import clean_context
 
@@ -25,7 +26,7 @@ class MrpUnbuild(models.Model):
         default=lambda s: s.env.company,
         required=True, index=True)
     product_qty = fields.Float(
-        'Quantity', default=1.0,
+        'Quantity',
         digits='Product Unit',
         compute='_compute_product_qty', store=True, precompute=True, readonly=False,
         required=True)
@@ -54,8 +55,8 @@ class MrpUnbuild(models.Model):
         check_company=True, index='btree_not_null')
     mo_bom_id = fields.Many2one('mrp.bom', 'Bill of Material used on the Production Order', related='mo_id.bom_id')
     lot_producing_ids = fields.Many2many('stock.lot', string='Lot/Serial Numbers', related='mo_id.lot_producing_ids')
-    lot_id = fields.Many2one(
-        'stock.lot', 'Lot/Serial Number',
+    lot_ids = fields.Many2many(
+        'stock.lot', string='Lot/Serial Number',
         domain="[('product_id', '=', product_id),('id', 'in', lot_producing_ids)]", check_company=True)
     has_tracking = fields.Selection(related='product_id.tracking', readonly=True)
     location_id = fields.Many2one(
@@ -79,11 +80,6 @@ class MrpUnbuild(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('done', 'Done')], string='Status', default='draft')
-
-    _qty_positive = models.Constraint(
-        'check (product_qty > 0)',
-        'The quantity to unbuild must be positive!',
-    )
 
     @api.depends('mo_id', 'product_id')
     def _compute_product_uom_id(self):
@@ -119,14 +115,13 @@ class MrpUnbuild(models.Model):
             if order.mo_id and order.mo_id.product_id:
                 order.product_id = order.mo_id.product_id
 
-    @api.depends('mo_id')
+    @api.depends('mo_id', 'lot_ids')
     def _compute_product_qty(self):
         for order in self:
-            if order.mo_id:
-                if order.has_tracking == 'serial':
-                    order.product_qty = 1
-                else:
-                    order.product_qty = order.mo_id.qty_produced
+            if order.has_tracking == 'serial':
+                order.product_qty = len(order.lot_ids)
+            elif order.mo_id:
+                order.product_qty = order.mo_id.qty_produced
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -141,15 +136,27 @@ class MrpUnbuild(models.Model):
             raise UserError(_("You cannot delete an unbuild order if the state is 'Done'."))
 
     def _prepare_finished_move_line_vals(self, finished_move):
-        return {
+        vals_list = []
+        base_vals = {
             'move_id': finished_move.id,
-            'lot_id': self.lot_id.id,
-            'quantity': finished_move.product_uom_qty - finished_move.quantity,
             'product_id': finished_move.product_id.id,
             'product_uom_id': finished_move.product_uom.id,
             'location_id': finished_move.location_id.id,
             'location_dest_id': finished_move.location_dest_id.id,
         }
+        if self.has_tracking == 'serial':
+            for lot in self.lot_ids:
+                vals = base_vals.copy()
+                vals['lot_id'] = lot.id
+                vals['quantity'] = 1
+                vals_list.append(vals)
+            return vals_list
+        else:
+            vals = base_vals.copy()
+            vals['lot_id'] = self.lot_ids[:1].id
+            vals['quantity'] = finished_move.product_uom_qty - finished_move.quantity
+            vals_list.append(vals)
+        return vals_list
 
     def _prepare_move_line_vals(self, move, origin_move_line, taken_quantity):
         return {
@@ -162,12 +169,22 @@ class MrpUnbuild(models.Model):
             'location_dest_id': move.location_dest_id.id,
         }
 
+    def action_clear_lots(self):
+        self.ensure_one()
+        self.lot_ids = [Command.clear()]
+        action = self.env["ir.actions.actions"]._for_xml_id("mrp.action_mrp_unbuild_wizard")
+        action.update({
+            'name': _('Unbuild: %s', self.product_id.display_name),
+            'res_id': self.id,
+        })
+        return action
+
     def action_unbuild(self):
         self.ensure_one()
         self._check_company()
         # remove the default_* keys that were only needed in the unbuild wizard
         self = self.with_env(self.env(context=clean_context(self.env)))  # noqa: PLW0642
-        if self.product_id.tracking != 'none' and not self.lot_id.id:
+        if self.product_id.tracking != 'none' and not self.lot_ids:
             raise UserError(_('You should provide a lot number for the final product.'))
 
         if self.mo_id and self.mo_id.state != 'done':
@@ -209,8 +226,8 @@ class MrpUnbuild(models.Model):
                 continue
             needed_quantity = move.product_uom_qty
             moves_lines = original_move.mapped('move_line_ids')
-            if move in produce_moves and self.lot_id:
-                moves_lines = moves_lines.filtered(lambda ml: self.lot_id in ml.produce_line_ids.lot_id)  # FIXME sle: double check with arm
+            if move in produce_moves and self.lot_ids:
+                moves_lines = moves_lines.filtered(lambda ml: ml.produce_line_ids.lot_id & self.lot_ids)  # FIXME sle: double check with arm
             for move_line in moves_lines:
                 # Iterate over all move_lines until we unbuilded the correct quantity.
                 taken_quantity = min(needed_quantity, move_line.quantity - qty_already_used[move_line])
@@ -313,8 +330,12 @@ class MrpUnbuild(models.Model):
     def action_validate(self):
         self.ensure_one()
         precision = self.env['decimal.precision'].precision_get('Product Unit')
-        available_qty = self.env['stock.quant']._get_available_quantity(self.product_id, self.location_id, self.lot_id, strict=True)
+        available_qty = 0
         unbuild_qty = self.product_uom_id._compute_quantity(self.product_qty, self.product_id.uom_id)
+        if self.has_tracking == 'serial':
+            available_qty = sum(self.env['stock.quant']._get_available_quantity(self.product_id, self.location_id, lot, strict=True) for lot in self.lot_ids)
+        else:
+            available_qty = self.env['stock.quant']._get_available_quantity(self.product_id, self.location_id, self.lot_ids[:1], strict=True)
         if float_compare(available_qty, unbuild_qty, precision_digits=precision) >= 0:
             return self.action_unbuild()
         else:
