@@ -6,6 +6,7 @@
          <field name="arch" type="xml">
              <graph sample="1">
                  <field name="scheduled_date" interval="week" type="col"/>
+                 <field name="return_reason_id" type="row"/>
              </graph>
          </field>
     </record>
@@ -16,6 +17,7 @@
          <field name="arch" type="xml">
              <pivot sample="1">
                  <field name="scheduled_date" interval="week" type="col"/>
+                 <field name="return_reason_id" type="row"/>
              </pivot>
          </field>
     </record>

@@ -17,13 +17,17 @@ class CustomerPortal(sale_portal.CustomerPortal):
     )
     def return_order_content(self, order_id, access_token):
         try:
-            sale_order = self._document_check_access('sale.order', order_id, access_token=access_token)
+            sale_order = self._document_check_access(
+                'sale.order', order_id, access_token=access_token
+            )
         except (AccessError, MissingError):
             return request.redirect('/my')
 
         return_data = {
             'company_name': sale_order.company_id.name,
-            'warehouse_address': sale_order.warehouse_id.partner_id._display_address(without_company=True),
+            'warehouse_address': sale_order.warehouse_id.partner_id._display_address(
+                without_company=True,
+            ),
             'products': [],
             'reasons': [{
                 'id': reason.id,
@@ -31,16 +35,13 @@ class CustomerPortal(sale_portal.CustomerPortal):
             } for reason in request.env['return.reason'].search([])],
         }
         for line in sale_order.order_line:
-            if not line._show_in_cart() or not line.move_ids:
+            if not line._is_returnable():
                 continue
 
             common_line_vals = {
                 'name': line.product_id.with_context(display_default_code=False).display_name,
                 'currency': line.currency_id.id,
-                'description_sale': (
-                    line.product_id.description_sale or ''
-                    + line._get_sale_order_line_multiline_description_variants()
-                ),
+                'description_sale': line.name,
                 'price': line.price_unit,
                 'product_id': line.product_id.id,
             }
@@ -57,24 +58,32 @@ class CustomerPortal(sale_portal.CustomerPortal):
                             and m.picking_id.state == 'done'
                         )
                     )
-                    remaining_delivered_qty = move.quantity - sum(returned_moved.mapped('quantity'))
+                    remaining_delivered_qty = (
+                        move.quantity - sum(returned_moved.mapped('quantity'))
+                    )
                     if remaining_delivered_qty:
                         returnable_line_vals = {
                             **common_line_vals,
                             'delivery_id': picking.id,
                             'delivery_name': picking.name,
                             'delivered_qty': remaining_delivered_qty,
-                            'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
+                            'lot_name': (
+                                ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False
+                            ),
                         }
                         return_data['products'].append(returnable_line_vals)
 
         return return_data
 
     @route('/my/orders/return_order/download_label', type='http', auth="user")
-    def return_order_dowload_label(self, order_id, access_token=False, selected_products='', return_reason=''):
+    def return_order_dowload_label(
+        self, order_id, access_token=False, selected_products='', return_reason=''
+    ):
         """Download return data of picking for selected products."""
         try:
-            sale_order = self._document_check_access('sale.order', int(order_id), access_token=access_token)
+            sale_order = self._document_check_access(
+                'sale.order', int(order_id), access_token=access_token
+            )
         except (AccessError, MissingError):
             return request.redirect('/my')
 
