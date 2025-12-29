@@ -39,14 +39,12 @@ Preferences
 
         'data/ir_sequence_data.xml',
         'data/mail_templates.xml',
+        'data/return_reason_data.xml',
         'data/sale_stock_data.xml',
 
         'wizard/stock_rules_report_views.xml',
     ],
-    'demo': [
-        'data/sale_order_demo.xml',
-        'data/return_reason_demo.xml',
-    ],
+    'demo': ['data/sale_order_demo.xml'],
     'auto_install': True,
     'assets': {
         'web.assets_backend': [

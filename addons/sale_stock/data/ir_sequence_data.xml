@@ -5,7 +5,7 @@
         <field name="name">Return Reason</field>
         <field name="code">return.reason</field>
         <field name="prefix">RR</field>
-        <field name="padding">8</field>
+        <field name="padding">6</field>
     </record>
 
 </odoo>

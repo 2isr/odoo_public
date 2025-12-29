@@ -72,8 +72,10 @@
                                 class="d-flex mt-2 align-items-center"
                             >
                                 <img
-                                    t-if="move.product_id.image_128"
-                                    t-att-src="image_data_uri(move.product_id.image_128)"
+                                    t-att-src="(
+                                        move.product_id.image_128 and image_data_uri(move.product_id.image_128)
+                                        or '/web/static/img/placeholder.png'
+                                    )"
                                     style="width: 64px; height: 64px; object-fit: contain;"
                                 />
                                 <div class="ms-2">
@@ -102,7 +104,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">sale_stock.report_return_slip_document</field>
         <field name="report_file">sale_stock.report_return_slip_document</field>
-        <field name="print_report_name">'CV - %s' % (object.name)</field>
+        <field name="print_report_name">'Return - %s' % (object.name)</field>
         <field name="binding_model_id" eval="False"/> <!-- Don't display it under Print menu -->
         <field name="binding_type">report</field>
     </record>

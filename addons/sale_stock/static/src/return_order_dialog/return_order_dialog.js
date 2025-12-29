@@ -2,7 +2,9 @@ import { Component, onWillStart, useState, markup } from '@odoo/owl';
 import { Dialog } from '@web/core/dialog/dialog';
 import { WarningDialog } from '@web/core/errors/error_dialogs';
 import { useService } from '@web/core/utils/hooks';
-import { ConfirmationDialog } from '@web/core/confirmation_dialog/confirmation_dialog';
+import {
+    AlertDialog, ConfirmationDialog
+} from '@web/core/confirmation_dialog/confirmation_dialog';
 import { formatCurrency } from '@web/core/currency';
 import { _t } from '@web/core/l10n/translation';
 import { rpc } from '@web/core/network/rpc';
@@ -74,22 +76,21 @@ export class ReturnOrderDialog extends Component {
         }
         const errorMessage = this._getErrorMessage();
         if (errorMessage) {
-            this.dialog.add(ConfirmationDialog, {
-                title: _t("Error"),
+            this.dialog.add(AlertDialog, {
+                title: _t("Invalid Operation"),
                 body: errorMessage
             });
             return;
         }
         const selectedProducts = this.state.products.filter(product => product.quantity);
         this.dialog.add(ConfirmationDialog, {
-            title: _t("Instructions"),
+            title: '',
             body: markup(
                 _t("<strong>Print the return request label.</strong><br/>") +
                 _t("Add this label in your package and send it to this address:<br/><br/>") +
                 `<strong>${this.content.company_name}</strong><br/>${this.content.warehouse_address}`
             ),
             confirmLabel: _t("Download Label"),
-            cancelLabel: _t("Close"),
             confirm: async () => {
                 const params = {
                     order_id: this.props.saleOrderId,
@@ -106,7 +107,6 @@ export class ReturnOrderDialog extends Component {
                 }
                 this.props.close();
             },
-            cancel: () => {},
         });
     }
 

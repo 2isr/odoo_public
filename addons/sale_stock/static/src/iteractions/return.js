@@ -1,7 +1,7 @@
 import { registry } from '@web/core/registry';
 import { Interaction } from '@web/public/interaction';
 import {
-    ReturnOrderDialog
+    ReturnOrderDialog,
 } from '@sale_stock/return_order_dialog/return_order_dialog';
 
 export class returnOrder extends Interaction {
