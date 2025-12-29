@@ -328,6 +328,7 @@ class HrExpense(models.Model):
                 # This would lead to fields being set as editable, instead of using the env company,
                 # recomputing the interface just to be blocked when trying to save we choose not to recompute anything
                 # and wait for a proper company to be inputted.
+                expense.is_editable = False
                 continue
             if expense.state not in {'draft', 'submitted', 'approved'} and not self.env.su:
                 # Not editable
