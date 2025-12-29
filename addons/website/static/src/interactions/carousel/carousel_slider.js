@@ -20,10 +20,8 @@ export class CarouselSlider extends Interaction {
                 "min-height": this.maxHeight ? `${this.maxHeight}px` : "",
             }),
         },
-        ".slide-link": { "t-att-class": () => ({ "d-none": !this.showClickableSlideLinks }) },
     };
     carouselOptions = undefined;
-    showClickableSlideLinks = true;
 
     setup() {
         this.maxHeight = undefined;
