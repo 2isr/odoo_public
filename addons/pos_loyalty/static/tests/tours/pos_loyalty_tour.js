@@ -721,6 +721,20 @@ registry.category("web_tour.tours").add("test_confirm_coupon_programs_one_by_one
         ].flat(),
 });
 
+registry.category("web_tour.tours").add("test_more_control_btn_active_when_rewards_available", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickDisplayedProduct("Desk Pad"),
+            PosLoyalty.isMoreControlButtonActive(false),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("partner_a"),
+            PosLoyalty.isMoreControlButtonActive(true),
+            PosLoyalty.finalizeOrder("Cash", "10"),
+        ].flat(),
+});
+
 registry.category("web_tour.tours").add("test_race_conditions_update_program", {
     steps: () =>
         [
