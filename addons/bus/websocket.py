@@ -32,6 +32,16 @@ from odoo.service.server import CommonServer
 from odoo.service.security import check_session
 from odoo.tools import config
 
+try:
+    import orjson
+
+    json_dumps = orjson.dumps
+except ImportError:
+
+    def json_dumps(obj):
+        return json.dumps(obj).encode('utf-8')
+
+
 _logger = logging.getLogger(__name__)
 
 
@@ -510,7 +520,7 @@ class Websocket:
         if isinstance(frame.payload, str):
             frame.payload = frame.payload.encode('utf-8')
         elif not isinstance(frame.payload, (bytes, bytearray)):
-            frame.payload = json.dumps(frame.payload).encode('utf-8')
+            frame.payload = json_dumps(frame.payload)
 
         output = bytearray()
         first_byte = (
