@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <div t-name="mrp.BomOverviewComponent" class="o_action">
+    <div t-name="mrp.BomOverviewComponent" class="o_action" t-att-data-current-variant-name="state.currentVariantName">
         <BomOverviewControlPanel
             bomQuantity="state.bomQuantity"
             uomName="uomName"

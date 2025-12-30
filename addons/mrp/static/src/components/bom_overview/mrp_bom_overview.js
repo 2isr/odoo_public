@@ -30,6 +30,7 @@ export class BomOverviewComponent extends Component {
             },
             currentWarehouse: null,
             currentVariantId: null,
+            currentVariantName: null,
             bomData: {},
             precision: 2,
             bomQuantity: null,
@@ -62,7 +63,8 @@ export class BomOverviewComponent extends Component {
         this.variants = bomData["variants"];
         this.showVariants = bomData["is_variant_applied"];
         if (this.showVariants) {
-            this.state.currentVariantId ||= Object.keys(this.variants)[0];
+            this.state.currentVariantId ||= Object.keys(bomData["current_variant"])[0];
+            this.state.currentVariantName ||= Object.values(bomData["current_variant"])[0];
         }
         this.state.precision = bomData["precision"];
     }
