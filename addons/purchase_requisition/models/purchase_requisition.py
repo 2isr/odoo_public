@@ -3,6 +3,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from collections import defaultdict
+from odoo.tools.float_utils import float_compare
 
 
 class PurchaseRequisition(models.Model):
@@ -184,20 +185,40 @@ class PurchaseRequisitionLine(models.Model):
 
     @api.depends('requisition_id.purchase_ids.state')
     def _compute_ordered_qty(self):
-        line_found = defaultdict(set)
-        for line in self:
-            total = 0.0
-            for po in line.requisition_id.purchase_ids.filtered(lambda purchase_order: purchase_order.state in ['purchase', 'done']):
-                for po_line in po.order_line.filtered(lambda order_line: order_line.product_id == line.product_id):
-                    if po_line.product_uom != line.product_uom_id:
-                        total += po_line.product_uom._compute_quantity(po_line.product_qty, line.product_uom_id)
-                    else:
-                        total += po_line.product_qty
-            if line.product_id not in line_found[line.requisition_id]:
-                line.qty_ordered = total
-                line_found[line.requisition_id].add(line.product_id)
-            else:
-                line.qty_ordered = 0
+        for requisition in self.requisition_id:
+            req_lines_by_product = defaultdict(lambda: self.env['purchase.requisition.line'])
+            for req_line in requisition.line_ids:
+                req_lines_by_product[req_line.product_id.id] |= req_line
+            ordered_qty_by_line = defaultdict(float)
+            matched_line_ids_by_po = defaultdict(set)
+            for po_line in requisition.purchase_ids.\
+                filtered(lambda po: po.state in ('purchase', 'done')).order_line:
+                matched_line_ids = matched_line_ids_by_po[po_line.order_id.id]
+                candidate_lines = req_lines_by_product.get(po_line.product_id.id)
+                if not candidate_lines:
+                    continue
+                best_line = None
+                best_score = -1
+                for req_line in candidate_lines:
+                    score = 0
+                    req_price = req_line.product_uom_id._compute_price(req_line.price_unit, po_line.product_uom)
+                    if float_compare(req_price, po_line.price_unit, precision_digits=2) == 0:
+                        score += 10
+                    if req_line.product_description_variants == po_line.name:
+                        score += 5
+                    if req_line.id not in matched_line_ids:
+                        score += 1
+                    if score > best_score or (score == best_score and best_line and req_line.id < best_line.id):
+                        best_score = score
+                        best_line = req_line
+                if best_line:
+                    qty = po_line.product_qty
+                    if po_line.product_uom != best_line.product_uom_id:
+                        qty = po_line.product_uom._compute_quantity(qty, best_line.product_uom_id)
+                    ordered_qty_by_line[best_line.id] += qty
+                    matched_line_ids.add(best_line.id)
+            for line in self.filtered(lambda l: l.requisition_id == requisition):
+                line.qty_ordered = ordered_qty_by_line[line.id]
 
     @api.depends('product_id')
     def _compute_product_uom_id(self):

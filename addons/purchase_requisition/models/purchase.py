@@ -280,7 +280,8 @@ class PurchaseOrderLine(models.Model):
             for line in pol.order_id.requisition_id.line_ids:
                 if line.product_id == pol.product_id and line.id not in requisition_line_used:
                     requisition_line_used.add(line.id)
-                    pol.price_unit = line.product_uom_id._compute_price(line.price_unit, pol.product_uom)
+                    if not pol.price_unit:
+                        pol.price_unit = line.product_uom_id._compute_price(line.price_unit, pol.product_uom)
                     partner = pol.order_id.partner_id or pol.order_id.requisition_id.vendor_id
                     params = {'order_id': pol.order_id}
                     seller = pol.product_id._select_seller(
