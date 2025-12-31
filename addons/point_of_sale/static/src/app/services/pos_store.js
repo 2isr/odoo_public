@@ -464,7 +464,7 @@ export class PosStore extends WithLazyGetterTrap {
             const PaymentInterface = registry
                 .category("pos_payment_providers")
                 .get(pm.payment_provider, null);
-            pm.payment_interface = PaymentInterface ? new PaymentInterface(this, pm) : false;
+            pm.payment_interface = PaymentInterface ? new PaymentInterface(this, pm) : null;
         }
 
         // Create preparation/kitchen printers
@@ -1791,8 +1791,17 @@ export class PosStore extends WithLazyGetterTrap {
             }
         }
     }
-    canSendPaymentline(paymentMethod) {
-        return this.getOpenOrders().every((o) => o.canSendPaymentline(paymentMethod));
+
+    canSendPaymentRequest({ paymentMethod, paymentline }) {
+        const crossOrders = this.getOpenOrders().filter((o) => o.payment_ids.length);
+        for (const order of crossOrders) {
+            const result = order.canSendPaymentRequest({ paymentMethod, paymentline });
+            if (!result.status) {
+                return result;
+            }
+        }
+
+        return { status: true, message: "" };
     }
 
     get linesToRefund() {
@@ -2622,26 +2631,22 @@ export class PosStore extends WithLazyGetterTrap {
                 return false;
             }
         }
-        payment.qrPaymentData = {
-            amount: this.env.utils.formatCurrency(payment.amount),
-            qrCode: qr,
-            paymentMethod: payment.payment_method_id,
-        };
+        payment.updateCustomerDisplayQrCode(qr);
         return await ask(
             this.env.services.dialog,
-            { ...payment.qrPaymentData, line: payment },
+            { ...payment.qrPaymentData, line: payment, paymentMethod: payment.payment_method_id },
             {},
             QRPopup
         ).then((result) => {
-            payment.qrPaymentData = null;
+            payment.updateCustomerDisplayQrCode(null);
             return result;
         });
     }
 
-    displayQrCode({ qrCode, paymentLine }) {
+    displayQrCode(paymentline) {
         this.qrCodeCloser = this.dialog.add(QRPopup, {
-            qrCode,
-            amount: this.env.utils.formatCurrency(paymentLine.amount),
+            qrCode: paymentline.qr_code,
+            amount: this.env.utils.formatCurrency(paymentline.amount),
             close: () => {},
             cancelLabel: _t("Close"),
         });

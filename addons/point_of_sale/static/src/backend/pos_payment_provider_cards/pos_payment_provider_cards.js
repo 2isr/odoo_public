@@ -66,11 +66,14 @@ export class PosPaymentProviderCards extends Component {
     async setupProvider(moduleId) {
         const provider = this.state.providers.find((p) => p.id === moduleId);
         if (provider) {
-            this.props.record.update({
+            const data = {
                 payment_method_type: this.props.paymentMethodType,
                 payment_provider: provider.selection,
-                name: provider.provider,
-            });
+            };
+            if (!this.props.record.data.name) {
+                data.name = provider.provider;
+            }
+            this.props.record.update(data);
         }
     }
 }
@@ -79,7 +82,6 @@ export class PosPaymentProviderCards extends Component {
 const providers = {
     terminal: [
         ["axepta_bnpp", "pos_iot_worldline", "Axepta BNP Paribas"],
-        ["ingenico", "pos_iot_ingenico", "Ingenico"],
         ["six_iot", "pos_iot_six", "SIX"],
         ["adyen", "pos_adyen", "Adyen"],
         ["mercado_pago", "pos_mercado_pago", "Mercado Pago"],

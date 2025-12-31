@@ -55,6 +55,17 @@ export class PaymentScreen extends Component {
         await validation.validateOrder(isForceValidate);
     }
 
+    async autoValidateOrder(order, isForceValidate) {
+        const config = this.pos.config;
+        if (
+            order.toBeValidate() &&
+            config.auto_validate_electronic_payment &&
+            !order.isRefundInProcess()
+        ) {
+            await this.validateOrder(isForceValidate, order.uuid);
+        }
+    }
+
     onMounted() {
         const order = this.pos.getOrder();
 
@@ -164,11 +175,9 @@ export class PaymentScreen extends Component {
         setTimeout(() => (this.pos.addAnimation = false), 1000);
     }
     async addNewPaymentLine(paymentMethod) {
-        if (!this.pos.canSendPaymentline(paymentMethod)) {
-            this.dialog.add(AlertDialog, {
-                title: _t("Oh snap !"),
-                body: _t("There is already an electronic payment in progress."),
-            });
+        const { status: canSend, message } = this.pos.canSendPaymentRequest({ paymentMethod });
+        if (!canSend) {
+            this.dialog.add(AlertDialog, { title: _t("Oh snap !"), body: message });
             return;
         }
 
@@ -365,18 +374,15 @@ export class PaymentScreen extends Component {
         }
     }
 
-    async autoValidateOrder(order, isForceValidate) {
-        const config = this.pos.config;
-        if (
-            order.toBeValidate() &&
-            config.auto_validate_terminal_payment &&
-            !order.isRefundInProcess()
-        ) {
-            await this.validateOrder(isForceValidate, order.uuid);
-        }
-    }
-
     async sendPaymentRequest(line) {
+        const { status: canSend, message } = this.pos.canSendPaymentRequest({
+            paymentline: line,
+        });
+        if (!canSend) {
+            this.dialog.add(AlertDialog, { title: _t("Oh snap !"), body: _t(message) });
+            return;
+        }
+
         // Other payment lines can not be reversed anymore
         this.numberBuffer.capture();
         this.paymentLines.forEach((line) => (line.canBeReversed = false));

@@ -78,7 +78,7 @@ export class CustomerDisplayPosAdapter {
 
     getQrPaymentData(order) {
         const qrPaymentData = order.getSelectedPaymentline()?.qrPaymentData;
-        if (!qrPaymentData) {
+        if (!qrPaymentData?.qrCode) {
             return null;
         }
         return {

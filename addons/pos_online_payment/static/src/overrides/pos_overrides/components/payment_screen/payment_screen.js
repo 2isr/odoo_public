@@ -3,7 +3,7 @@ import { patch } from "@web/core/utils/patch";
 import { serializeDateTime } from "@web/core/l10n/dates";
 
 patch(PaymentScreen.prototype, {
-    async validateOrder(isForceValidate, orderUuid) {
+    async validateOrder(isForceValidate = false, orderUuid) {
         // Order will be now synced on validate order if online payment is configured.
         const order = orderUuid
             ? this.pos.models["pos.order"].getBy("uuid", orderUuid)

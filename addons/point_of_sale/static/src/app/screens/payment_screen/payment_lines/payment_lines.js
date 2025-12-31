@@ -42,6 +42,10 @@ export class PaymentScreenPaymentLines extends Component {
         }
     }
 
+    showQrCode(line) {
+        this.pos.displayQrCode(line);
+    }
+
     getPaymentActionState(line) {
         const status = line.payment_status;
         const isRefund = this.props.isRefundOrder;
