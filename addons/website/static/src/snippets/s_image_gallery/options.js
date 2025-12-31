@@ -183,6 +183,11 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
             params.colorContrast = isCarouselDark ? "carousel-dark" : " ";
         }
         let $slideshow = $(renderToElement('website.s_image_gallery_mirror', params));
+        // TODO: Remove in master. The template XML should be updated to avoid
+        // setting an "undefined" class on carousel items.
+        for (const el of $slideshow[0].querySelectorAll(".undefined")) {
+            el.classList.remove("undefined");
+        }
         const carouselItemEls = $slideshow[0].querySelectorAll(".carousel-item");
         carouselItemEls.forEach((carouselItemEl, index) => {
             // Add the images in the carousel items.
