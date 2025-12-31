@@ -14,6 +14,13 @@ patch(SnippetModel.prototype, {
         for (const textEl of snippetEl?.querySelectorAll(".o_text_highlight") || []) {
             applyTextHighlight(textEl);
         }
+        // TODO (adapt for master): Dynamic snippets should display the
+        // placeholder by default. Their visibility should then be controlled
+        // by the interaction behavior.
+        if (snippetEl.classList.contains("s_dynamic")) {
+            snippetEl.classList.remove("o_dynamic_snippet_empty");
+            snippetEl.classList.add("o_dynamic_snippet_loading");
+        }
     },
 
     /**
