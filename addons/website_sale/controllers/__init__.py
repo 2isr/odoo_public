@@ -2,6 +2,7 @@
 
 from . import cart
 from . import combo_configurator
+from . import comparison
 from . import delivery
 from . import main
 from . import payment
@@ -11,3 +12,4 @@ from . import reorder
 from . import sale
 from . import variant
 from . import website
+from . import wishlist
