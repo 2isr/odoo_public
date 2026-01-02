@@ -14,6 +14,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { isBlock, closestBlock } from "@html_editor/utils/blocks";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
+import { hasTextColorClass } from "@html_editor/utils/color";
 
 /** @typedef {import("@odoo/owl").Component} Component */
 /** @typedef {import("plugins").CSSSelector} CSSSelector */
@@ -271,6 +272,9 @@ export class LinkPlugin extends Plugin {
             ":has(>[data-oe-model])",
         ],
         legit_empty_link_predicates: (linkEl) => linkEl.hasAttribute("data-mimetype"),
+        unsplittable_node_predicates: (node) =>
+            node.nodeName === "A" &&
+            !(hasTextColorClass(node, "color") || hasTextColorClass(node, "backgroundColor")),
 
         /** Handlers */
         beforeinput_handlers: withSequence(5, this.onBeforeInput.bind(this)),
