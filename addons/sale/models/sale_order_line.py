@@ -213,7 +213,7 @@ class SaleOrderLine(models.Model):
         compute='_compute_price_reduce_taxinc',
         store=True, precompute=True)
 
-    customer_lead = fields.Float(
+    customer_lead = fields.Integer(
         string="Lead Time",
         compute='_compute_customer_lead',
         store=True, readonly=False, required=True, precompute=True,
@@ -902,7 +902,7 @@ class SaleOrderLine(models.Model):
     # (cf sale_stock) instead of simply removing the default and specifying
     # the compute attribute & method in sale_stock.
     def _compute_customer_lead(self):
-        self.customer_lead = 0.0
+        self.customer_lead = 0
 
     @api.depends('is_expense')
     def _compute_qty_delivered_method(self):
@@ -1486,7 +1486,7 @@ class SaleOrderLine(models.Model):
             order_date = self.order_id.date_order
         else:
             order_date = fields.Datetime.now()
-        return order_date + timedelta(days=self.customer_lead or 0.0)
+        return order_date + timedelta(days=self.customer_lead or 0)
 
     def compute_uom_qty(self, new_qty, stock_move, rounding=True):
         return self.product_uom_id._compute_quantity(new_qty, stock_move.product_uom, rounding)
