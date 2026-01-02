@@ -31,9 +31,10 @@ class ResUsersSettings(models.Model):
         if embedded_actions_config:
             embedded_actions_config.write(new_vals)
         else:
-            self.env['res.users.settings.embedded.action'].create({
+            embedded_actions_config = self.env['res.users.settings.embedded.action'].create({
                 **new_vals,
                 'user_setting_id': self.id,
                 'action_id': action_id,
                 'res_id': res_id,
             })
+        return embedded_actions_config
