@@ -75,7 +75,10 @@ class ResPartner(models.Model):
                 continue
             country_code = partner._deduce_country_code()
             if country_code == 'DK' and partner.nemhandel_identifier_type == '0184':
-                partner.nemhandel_identifier_value = partner.company_registry
+                if partner.company_registry and partner.company_registry.startswith('DK'):
+                    partner.nemhandel_identifier_value = partner.company_registry[2:]
+                else:
+                    partner.nemhandel_identifier_value = partner.company_registry
             elif country_code == 'DK':
                 partner.nemhandel_identifier_value = partner.nemhandel_identifier_value
             else:
@@ -96,6 +99,13 @@ class ResPartner(models.Model):
     def _check_nemhandel_send_oioubl(self):
         if self.filtered(lambda partner: partner.invoice_edi_format != 'oioubl_21' and partner.invoice_sending_method == 'nemhandel'):
             raise ValidationError(_('On Nemhandel, only OIOUBL 2.1 is supported.'))
+
+    @api.constrains('nemhandel_identifier_type', 'nemhandel_identifier_value')
+    def _check_nemhandel_identifier_value(self):
+        for partner in self:
+            if partner.nemhandel_identifier_type == '0184' and partner.nemhandel_identifier_value:
+                if partner.nemhandel_identifier_value.startswith('DK'):
+                    raise ValidationError(_("The Nemhandel CVR identifier should not start with the country code 'DK'. Please remove it."))
 
     # -------------------------------------------------------------------------
     # OVERRIDE AND HELPERS
