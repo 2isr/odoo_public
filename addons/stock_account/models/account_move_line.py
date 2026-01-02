@@ -71,6 +71,8 @@ class AccountMoveLine(models.Model):
         if not moves:
             return self.product_id._run_fifo(self.quantity)
 
+        if self.quantity <= 0:
+            return 0.0
         price_unit = moves._get_price_unit()
         valuation_account = self.product_id.product_tmpl_id.get_product_accounts(fiscal_pos=self.move_id.fiscal_position_id)['stock_valuation']
         posted_cogs_value = - sum(self.sale_line_ids.order_id.invoice_ids.line_ids.filtered(
