@@ -520,8 +520,21 @@ class DiscussChannelMember(models.Model):
         if self.rtc_session_ids:
             if session_id:
                 self.rtc_session_ids.filtered(lambda rec: rec.id == session_id).unlink()
-                return
-            self.rtc_session_ids.unlink()
+                if self.channel_id.is_meeting_channel:
+                    members = self.env["discuss.channel.member"].search([
+                        ("channel_id", "in", (self.channel_id + self.channel_id.sub_channel_ids).ids),
+                        ("is_self", "=", True),
+                        ("is_pinned", "=", True)
+                    ])
+                    if members:
+                        members.unpin_dt = fields.Datetime.now()
+                        stores = lazymapping(lambda m: Store(bus_channel=m._bus_channel()))
+                        for member in members:
+                            stores[member].add(member, ["unpin_dt"]).add(member.channel_id, "_store_channel_fields")
+                        for store in stores.values():
+                            store.bus_send()
+            else:
+                self.rtc_session_ids.unlink()
         else:
             self.channel_id._rtc_cancel_invitations(member_ids=self.ids)
 

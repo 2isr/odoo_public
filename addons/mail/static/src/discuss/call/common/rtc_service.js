@@ -704,6 +704,33 @@ export class Rtc extends Record {
         this.hasPendingRequest = true;
         await rpc("/mail/rtc/channel/leave_call", { channel_id: channel.id }, { silent: true });
         this.endCall(channel);
+        if (channel?.is_meeting_channel && channel.self_member_id?.is_pinned) {
+            const channels = [channel, ...channel.sub_channel_ids];
+            const undos = new Map();
+            for (const current of channels) {
+                const wasChatWindowOpen = Boolean(current.chatWindow);
+                current.chatWindow?.close();
+                if (!current.self_member_id?.is_pinned && !wasChatWindowOpen) {
+                    continue;
+                }
+                undos.set(current, [
+                    async () => {
+                        if (current.self_member_id && current.self_member_id.is_pinned !== true) {
+                            current.self_member_id.is_pinned = true;
+                        }
+                        if (current.self_member_id?.is_pinned) {
+                            await current.pinRpc({ pinned: true });
+                        }
+                        if (wasChatWindowOpen) {
+                            current.openChatWindow();
+                        }
+                    },
+                ]);
+            }
+            channel._showHiddenNotification(undos, {
+                message: _t("Call ended; conversation hidden until new messages arrive."),
+            });
+        }
         this.hasPendingRequest = false;
     }
 

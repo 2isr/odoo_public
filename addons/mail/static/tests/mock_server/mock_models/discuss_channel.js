@@ -38,6 +38,7 @@ export class DiscussChannel extends models.ServerModel {
         compute: "_compute_channel_name_member_ids",
     });
     channel_type = fields.Generic({ default: "channel" });
+    is_meeting_channel = fields.Boolean({ default: false });
     discuss_category_id = fields.Many2one({
         relation: "discuss.category",
         string: "Discuss Category",
@@ -259,6 +260,7 @@ export class DiscussChannel extends models.ServerModel {
             "avatar_cache_key",
             "channel_type",
             "create_uid",
+            "is_meeting_channel",
             "default_display_mode",
             "description",
             "group_public_id",
@@ -561,13 +563,21 @@ export class DiscussChannel extends models.ServerModel {
     /**
      * @param {number[]} partners_to
      * @param {boolean} default_display_mode
+     * @param {boolean} is_meeting_channel
      * @param {string} name
      * */
-    _create_group(partners_to, default_display_mode, name) {
-        const kwargs = getKwArgs(arguments, "partners_to", "default_display_mode", "name");
+    _create_group(partners_to, default_display_mode, name, is_meeting_channel) {
+        const kwargs = getKwArgs(
+            arguments,
+            "partners_to",
+            "default_display_mode",
+            "name",
+            "is_meeting_channel"
+        );
         partners_to = kwargs.partners_to || [];
         default_display_mode = kwargs.default_display_mode || false;
         name = kwargs.name || "";
+        is_meeting_channel = kwargs.is_meeting_channel || false;
 
         /** @type {import("mock_models").DiscussChannel} */
         const DiscussChannel = this.env["discuss.channel"];
@@ -580,6 +590,7 @@ export class DiscussChannel extends models.ServerModel {
             channel_member_ids: partners.map((partner) =>
                 Command.create({ partner_id: partner.id })
             ),
+            is_meeting_channel,
             default_display_mode,
             name,
         });

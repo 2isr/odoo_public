@@ -116,6 +116,7 @@ export class DiscussChannel extends Record {
     }
     /** @type {"video_full_screen"|undefined} */
     default_display_mode;
+    is_meeting_channel = fields.Attr(false);
     get typesAllowingCalls() {
         return ["chat", "channel", "group"];
     }
@@ -194,6 +195,16 @@ export class DiscussChannel extends Record {
         return this.channel_member_ids.filter(({ persona }) => persona?.notEq(this.store.self));
     }
     get displayName() {
+        if (this.is_meeting_channel && !this.name) {
+            const baseName = _t("Meeting");
+            if (!this.create_date) {
+                return baseName;
+            }
+            return _t("%(meeting)s – %(datetime)s", {
+                meeting: baseName,
+                datetime: this.create_date.toLocaleString(luxon.DateTime.DATE_MED),
+            });
+        }
         if (this.supportsCustomChannelName && this.self_member_id?.custom_channel_name) {
             return this.self_member_id.custom_channel_name;
         }
@@ -213,6 +224,7 @@ export class DiscussChannel extends Record {
         }
         return this.name;
     }
+    create_date = fields.Datetime();
     /** @type {"not_fetched"|"pending"|"fetched"} */
     fetchMembersState = "not_fetched";
     /** @type {"not_fetched"|"fetching"|"fetched"} */
@@ -651,34 +663,41 @@ export class DiscussChannel extends Record {
         if (!notify) {
             return;
         }
-        const closeFn = this.store.env.services.notification.add(
-            this.isHideUntilNewMessageSupported
+        this._showHiddenNotification(undos);
+    }
+
+    /**
+     * @param {Map<import("models").DiscussChannel, function[]>} undos
+     */
+    _showHiddenNotification(undos, { message } = {}) {
+        const text =
+            message ||
+            (this.isHideUntilNewMessageSupported
                 ? _t("Conversation hidden until new messages arrive.")
-                : _t("Conversation hidden."),
-            {
-                buttons: [
-                    {
-                        name: _t("Undo"),
-                        onClick: () => {
-                            for (const channel of [...undos.keys()].reverse()) {
-                                if (channel.exists()) {
-                                    for (const fn of undos.get(channel)) {
-                                        fn();
-                                    }
-                                } else {
-                                    this.store.env.services.notification.add(
-                                        _t("Cannot undo; the conversation was deleted."),
-                                        { type: "danger" }
-                                    );
+                : _t("Conversation hidden."));
+        const closeFn = this.store.env.services.notification.add(text, {
+            buttons: [
+                {
+                    name: _t("Undo"),
+                    onClick: () => {
+                        for (const channel of [...undos.keys()].reverse()) {
+                            if (channel.exists()) {
+                                for (const fn of undos.get(channel)) {
+                                    fn();
                                 }
+                            } else {
+                                this.store.env.services.notification.add(
+                                    _t("Cannot undo; the conversation was deleted."),
+                                    { type: "danger" }
+                                );
                             }
-                            closeFn();
-                        },
+                        }
+                        closeFn();
                     },
-                ],
-                type: "success",
-            }
-        );
+                },
+            ],
+            type: "success",
+        });
     }
 
     async _unpinExecute() {
