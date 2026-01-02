@@ -68,7 +68,6 @@ export class PosSession extends models.ServerModel {
     }
 
     set_opening_control(self, openingCash, notes) {
-        //TODO-manv: implement like in backend
         this.write(self, {
             state: "opened",
         });

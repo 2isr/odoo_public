@@ -283,7 +283,7 @@ export class PosStore extends WithLazyGetterTrap {
 
     setCashier(user) {
         if (!user) {
-            return false; //TODO-manv: should return false? is there a use case where we want to open a POS without a user?
+            return false;
         }
 
         this.cashier = user;
