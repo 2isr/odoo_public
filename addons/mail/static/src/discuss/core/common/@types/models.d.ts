@@ -41,7 +41,6 @@ declare module "models" {
         channel_name_member_ids: ChannelMember[];
         executeCommand: (command: unknown, body: string) => Promise<void>;
         firstUnreadMessage: Message;
-        markedAsUnread: boolean;
         markingAsRead: boolean;
         markReadSequential: () => Promise<any>;
         scrollUnread: boolean;

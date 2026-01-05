@@ -923,7 +923,7 @@ export class Composer extends Component {
         if (
             composer.thread?.scrollTop === "bottom" &&
             !composer.thread.scrollUnread &&
-            !composer.thread.markedAsUnread
+            !composer.thread.channel?.markedAsUnread
         ) {
             composer.thread?.markAsRead();
         }

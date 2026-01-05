@@ -504,7 +504,11 @@ export class Thread extends Component {
         this.state.isFocused = true;
         this.props.thread.isFocusedCounter++;
         const thread = toRaw(this.props.thread);
-        if (thread?.scrollTop === "bottom" && !thread.scrollUnread && !thread.markedAsUnread) {
+        if (
+            thread?.scrollTop === "bottom" &&
+            !thread.scrollUnread &&
+            !thread.channel?.markedAsUnread
+        ) {
             thread?.markAsRead();
         }
     }
@@ -588,7 +592,7 @@ export class Thread extends Component {
         const thread = toRaw(this.props.thread);
         if (
             this.isAtBottom &&
-            !thread.markedAsUnread &&
+            !thread.channel?.markedAsUnread &&
             thread.isFocused &&
             !thread.markingAsRead
         ) {
