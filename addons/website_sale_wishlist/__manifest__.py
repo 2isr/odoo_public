@@ -14,6 +14,7 @@ Allow shoppers of your eCommerce store to create personalized collections of pro
 
         'views/templates.xml',
         'views/svg_templates.xml',
+        'views/product_snippet_template_data.xml',
     ],
     'assets': {
         'web.assets_frontend': [
