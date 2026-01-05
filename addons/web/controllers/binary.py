@@ -173,8 +173,15 @@ class Binary(http.Controller):
         '/web/image/<int:id>-<string:unique>',
         '/web/image/<int:id>-<string:unique>/<string:filename>',
         '/web/image/<int:id>-<string:unique>/<int:width>x<int:height>',
+<<<<<<< 3780415fb3eed38b2068ee4809fe59dd494c9daa
         '/web/image/<int:id>-<string:unique>/<int:width>x<int:height>/<string:filename>',
     ], type='http', auth='public', readonly=True)
+||||||| 3d2b6dfa1c222ba4ffc9654dbab3fb2140a68223
+        '/web/image/<int:id>-<string:unique>/<int:width>x<int:height>/<string:filename>'], type='http', auth="public")
+=======
+        '/web/image/<int:id>-<string:unique>/<int:width>x<int:height>/<string:filename>'
+    ], type='http', auth="public", save_session=False)
+>>>>>>> 6bf5b6e8f2c453cc3c043ffdb35da32314622fe0
     # pylint: disable=redefined-builtin,invalid-name
     def content_image(self, xmlid=None, model='ir.attachment', id=None, field='raw',
                       filename_field='name', filename=None, mimetype=None, unique=False,
