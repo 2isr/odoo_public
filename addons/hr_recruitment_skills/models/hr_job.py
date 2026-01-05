@@ -50,6 +50,11 @@ class HrJob(models.Model):
         action = self.env['ir.actions.actions']._for_xml_id('hr_recruitment.crm_case_categ0_act_job')
         context = literal_eval(action['context'])
         context['matching_job_id'] = self.id
+        # By default, this action comes with this search. For the Matching Applicants view however,
+        # we want talents to be the default search.
+        if self.env.context.get('search_default_talents', False) and context['search_default_applicants']:
+            del context['search_default_applicants']
+            context['search_default_talents'] = True
         action.update({
             'name': self.env._("Matching Applicants"),
             'views': [
