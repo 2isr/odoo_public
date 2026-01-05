@@ -265,7 +265,7 @@ test("simple rendering", async () => {
     expect(".o_field_widget[name=group_ids] .o_inner_group:eq(1) .o_form_label").toHaveCount(2);
     expect(
         queryAllTexts(".o_field_widget[name=group_ids] .o_inner_group:eq(1) .o_form_label")
-    ).toEqual(["Project?", "Helpdesk"]);
+    ).toEqual(["Project ?", "Helpdesk"]);
     expect(".o_field_widget[name=group_ids] .o_inner_group:nth-child(2) input").toHaveCount(2);
     expect(
         queryAllValues(

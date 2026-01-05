@@ -114,9 +114,7 @@ test("htmlSprintf escapes list params", () => {
         markup`<span>test 1</span>`,
         `<span>test 2</span>`
     );
-    expect(res.toString()).toBe(
-        "<p><span>test 1</span>,&lt;span&gt;test 2&lt;/span&gt;</p>undefined"
-    );
+    expect(res.toString()).toBe("<p><span>test 1</span></p>&lt;span&gt;test 2&lt;/span&gt;");
     expect(res).toBeInstanceOf(Markup);
 });
 
@@ -302,10 +300,10 @@ test("htmlReplaceAll with html/text does not find, keeps all", () => {
 
 test("htmlReplace/htmlReplaceAll only accept functions replacement when search is a RegExp", () => {
     expect(() => htmlReplace("test", /test/, "$1")).toThrow(
-        "htmlReplace: replacement must be a function when search is a RegExp."
+        "htmlReplace: replacer must be a function when search is a RegExp."
     );
     expect(() => htmlReplaceAll("test", /test/, "$1")).toThrow(
-        "htmlReplaceAll: replacement must be a function when search is a RegExp."
+        "htmlReplaceAll: replacer must be a function when search is a RegExp."
     );
 });
 
