@@ -52,7 +52,7 @@ export function url(route, queryParams, options = {}) {
 
     // Compare the wanted url against the current origin
     let prefix = ["http://", "https://", "//"].some(
-        (el) => route.length >= el.length && route.slice(0, el.length) === el
+        (el) => route.length >= el.length && route.slice(0, el.length) === el,
     );
     prefix = prefix ? "" : origin;
     return `${prefix}${route}${queryString}`;
@@ -73,7 +73,7 @@ export function imageUrl(
     model,
     id,
     field,
-    { access_token, crop, filename, height, unique, width } = {}
+    { access_token, crop, filename, height, unique, width } = {},
 ) {
     let route = `/web/image/${model}/${id}/${field}`;
     if (width && height) {
@@ -162,8 +162,79 @@ export function compareUrls(_url1, _url2) {
         url1.pathname === url2.pathname &&
         shallowEqual(
             Object.fromEntries(url1.searchParams),
-            Object.fromEntries(url2.searchParams)
+            Object.fromEntries(url2.searchParams),
         ) &&
         url1.hash === url2.hash
     );
+}
+
+/**
+ *  Replaces characters if they are not inside of single quotes using a
+ *  even number of quotes following current position lookahead.
+ *
+ *  @param {string} str string to replace from
+ *  @param {Array<[RegExp, string]} rules [["regexp to match", "replacement"], ...]
+ *  @returns {string} str without the regexp match inside single quotes
+ */
+function replaceOutsideSingleQuotes(str, rules) {
+    const lookahead = String.raw`(?=(?:[^']*'[^']*')*[^']*$)`;
+    for (const [re, to] of rules) {
+        str = str.replace(new RegExp(re.source + lookahead, "g"), to);
+    }
+    return str;
+}
+
+/**
+ * Transforms a searchModel parameter string into a URL-friendly format.
+ * eg.
+ *
+ * @param {string} param
+ * @returns {string} encoded param
+ */
+export function encodeSearchParamInUrl(param) {
+    param = param
+        .replace(/"&"/g, "A")
+        .replace(/"\|"/g, "O")
+        .replace(/"="/g, "E")
+        .replace(/">="/g, "G")
+        .replace(/"<="/g, "L")
+        .replace(/"!="/g, "N")
+        .replace(/"/g, "'");
+    param = replaceOutsideSingleQuotes(param, [
+        [/\s+/, ""],
+        [/,/, "*"],
+        [/\[/, "0"],
+        [/\]/, "1"],
+        [/{/, "2"],
+        [/}/, "3"],
+        [/:/, "4"],
+    ]);
+    return encodeURIComponent(param);
+}
+
+/**
+ * Reverses the transformations applied by encodeSearchParamInUrl.
+ *
+ * @param {string} param encoded param
+ * @returns {string} decoded param
+ */
+export function decodeSearchParamFromUrl(param) {
+    param = decodeURIComponent(param);
+    param = replaceOutsideSingleQuotes(param, [
+        [/\*/, ","],
+        [/0/, "["],
+        [/1/, "]"],
+        [/2/, "{"],
+        [/3/, "}"],
+        [/4/, ":"],
+        [/A/, '"&"'],
+        [/O/, '"|"'],
+        [/E/, '"="'],
+        [/G/, '">="'],
+        [/L/, '"<="'],
+        [/N/, '"!="'],
+    ]);
+    param = param.replace(/'/g, '"');
+
+    return param;
 }
