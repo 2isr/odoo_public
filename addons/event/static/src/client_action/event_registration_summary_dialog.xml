@@ -30,7 +30,7 @@
                                 <span>Ticket was first scanned on <t t-esc="registration.date_closed_formatted"/></span>
                             </t>
                             <t t-else="">
-                                <span>This Card/Ticket is currently unavailable. The offer may have expired or you may have reached the maximum number of entries allowed.</span>
+                                <span style="font-size:16px">This Card/Ticket is currently unavailable. The offer may have expired or you may have reached the maximum number of entries allowed.</span>
                             </t>
                         </t>
                         <button type="button" class="btn btn-link ms-3 ms-sm-5" t-on-click="undoRegistration">

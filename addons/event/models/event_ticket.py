@@ -37,7 +37,8 @@ class EventEventTicket(models.Model):
         string='Is Available', compute='_compute_sale_available', compute_sudo=True,
         help='Whether it is possible to sell these tickets')
     registration_ids = fields.One2many('event.registration', 'event_ticket_id', string='Registrations')
-    entry_limit = fields.Integer(string='Entry Limit', default=1, help='Enable multi-entry tickets')
+    entry_limit = fields.Integer(string='Entry Limit', default=0,
+        help='Enable multi-entry tickets\n- Set to 0 to disable.\n- Enter 1 or more to define the maximum number of allowed entries.')
     # seats
     seats_reserved = fields.Integer(string='Reserved Seats', compute='_compute_seats', store=False)
     seats_available = fields.Integer(string='Available Seats', compute='_compute_seats', store=False)
@@ -194,3 +195,15 @@ class EventEventTicket(models.Model):
             raise UserError(_(
                 "The following tickets cannot be deleted while they have one or more registrations linked to them:\n- %s",
                 '\n- '.join(self.mapped('name'))))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for values in vals_list:
+            if values.get('entry_limit', 1) < 0:
+                values.update({'entry_limit': 0})
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('entry_limit', 1) < 0:
+            vals.update({'entry_limit': 0})
+        return super().write(vals)

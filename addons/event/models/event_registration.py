@@ -93,6 +93,7 @@ class EventRegistration(models.Model):
              'Attended: registrations for which the attendee attended the event\n'
              'Cancelled: registrations cancelled manually')
     remaining_entries = fields.Integer(string="Remaining Entries", default=lambda self: self._default_remaining_entries(), tracking=True)
+    ticket_entry_limit = fields.Integer(string="Initial Entry Limit", related="event_ticket_id.entry_limit", store=False, tracking=True)
     attendances_ids = fields.One2many('event.registration.attendance', 'registration_id', string='Attendances', tracking=True)
     attendance_last_lines_amount = fields.Integer(string="Attendance lines amount", default=0)
     # questions
@@ -274,15 +275,8 @@ class EventRegistration(models.Model):
             if event_id and attendee.event_id.id != event_id:
                 status = 'need_manual_confirmation'
             else:
-                attendee.remaining_entries -= 1 if attendee.remaining_entries > 0 else 0
-                self.env['event.registration.attendance'].create({
-                    'registration_id': attendee.id,
-                    'attendance_date': datetime.today(),
-                })
-                attendee.attendance_last_lines_amount = len(attendee.attendances_ids)
                 status = 'confirmed_registration'
-                if attendee.remaining_entries < 1:
-                    attendee.action_set_done()
+                attendee.action_attend_event()
         else:
             status = 'already_registered'
         res.update({'status': status})
@@ -298,6 +292,8 @@ class EventRegistration(models.Model):
         all_partner_ids = set(values['partner_id'] for values in vals_list if values.get('partner_id'))
         all_event_ids = set(values['event_id'] for values in vals_list if values.get('event_id'))
         for values in vals_list:
+            if values.get('remaining_entries', 1) < 0:
+                values.update({'remaining_entries': 0})
             if not values.get('phone'):
                 continue
 
@@ -349,7 +345,25 @@ class EventRegistration(models.Model):
         self.write({'state': 'open'})
 
     def cancel_last_attendance(self):
-        self.write({'attendances_ids': [(2, self.attendances_ids[-1].id)], 'remaining_entries': self.remaining_entries + 1, 'attendance_last_lines_amount': self.attendance_last_lines_amount - 1})
+        for record in self:
+            changes = {'attendances_ids': [(2, self.attendances_ids[-1].id)], 'attendance_last_lines_amount': self.attendance_last_lines_amount - 1}
+            if record.ticket_entry_limit:
+                changes['remaining_entries'] = self.remaining_entries + 1
+            record.write(changes)
+
+    def action_attend_event(self):
+        for record in self:
+            self.env['event.registration.attendance'].create({
+                'registration_id': record.id,
+                'attendance_date': datetime.today(),
+            })
+            record.attendance_last_lines_amount = len(record.attendances_ids)
+            if record.ticket_entry_limit:
+                record.remaining_entries -= 1 if record.remaining_entries > 0 else 0
+                if record.remaining_entries < 1:
+                    record.action_set_done()
+            else:
+                record.action_set_done()
 
     def action_set_done(self):
         """ Close Registration """
