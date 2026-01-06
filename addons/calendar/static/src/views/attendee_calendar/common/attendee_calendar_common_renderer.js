@@ -1,12 +1,36 @@
 import { CalendarCommonRenderer } from "@web/views/calendar/calendar_common/calendar_common_renderer";
 import { AttendeeCalendarCommonPopover } from "@calendar/views/attendee_calendar/common/attendee_calendar_common_popover";
+import { renderToFragment } from "@web/core/utils/render";
+import { _t } from "@web/core/l10n/translation";
+import { useService } from "@web/core/utils/hooks";
+
+const { DateTime } = luxon;
 
 export class AttendeeCalendarCommonRenderer extends CalendarCommonRenderer {
+    static activityTemplate = "calendar.AttendeeCalendarCommonRenderer.activity";
     static eventTemplate = "calendar.AttendeeCalendarCommonRenderer.event";
     static components = {
         ...CalendarCommonRenderer.components,
         Popover: AttendeeCalendarCommonPopover,
     };
+
+    setup() {
+        super.setup(...arguments);
+        this.notification = useService("notification");
+        this.orm = useService("orm");
+    }
+
+    /**
+     * Make sure the activities are set before any other event.
+     * (cf full calendar library BASE_OPTION_DEFAULTS)
+     */
+    get options() {
+        return {
+            ...super.options,
+            eventOrder: "isActivity,start,-duration,allDay,title",
+        };
+    }
+
     /**
      * @override
      *
@@ -24,10 +48,25 @@ export class AttendeeCalendarCommonRenderer extends CalendarCommonRenderer {
         };
     }
 
+    activityEventClassNames({ el, event }) {
+        const classesToAdd = [];
+        const record = this.props.model.activities[event.id];
+        if (record) {
+            classesToAdd.push("o_calendar_color_0");
+            if (DateTime.now().startOf("day") > record.end) {
+                classesToAdd.push("o_past_event");
+            }
+        }
+        return classesToAdd;
+    }
+
     /**
      * @override
      */
     eventClassNames({ el, event }) {
+        if (event.extendedProps.isActivity) {
+            return this.activityEventClassNames(...arguments);
+        }
         const classesToAdd = super.eventClassNames(...arguments);
         const record = this.props.model.records[event.id];
         if (record) {
@@ -44,6 +83,58 @@ export class AttendeeCalendarCommonRenderer extends CalendarCommonRenderer {
     }
 
     /**
+     * Mark activity event related record as done.
+     */
+    async onActivityMarkedDone(ev) {
+        const activityId = parseInt(ev.target.dataset.activityId);
+        if (!activityId) {
+            return;
+        }
+        await this.orm.call("mail.activity", "action_done", [[activityId]]);
+        this.notification.add(_t("Activity successfully marked as done."), {
+            type: "success",
+        });
+        await this.props.model.debouncedLoad();
+    }
+
+    onClick(info) {
+        if (info.event.extendedProps.isActivity) {
+            this.openActivityPopover(info);
+            return;
+        }
+        super.onClick(info);
+    }
+
+    onDblClick(info) {
+        if (info.event.extendedProps.isActivity) {
+            this.openActivityPopover(info);
+            return;
+        }
+        super.onDblClick(info);
+    }
+
+    /**
+     * Render activity events with a custom template.
+     */
+    onEventContent(arg) {
+        const { event } = arg;
+        if (event.extendedProps.isActivity) {
+            const activityRecord = this.props.model.activities[event.id];
+            if (activityRecord) {
+                const fragment = renderToFragment(this.constructor.activityTemplate, {
+                    ...activityRecord,
+                    startTime: this.getStartTime(activityRecord),
+                    endTime: this.getEndTime(activityRecord),
+                    onActivityMarkedDone: this.onActivityMarkedDone.bind(this),
+                });
+                return { domNodes: fragment.children };
+            }
+            return true;
+        }
+        return super.onEventContent(arg);
+    }
+
+    /**
      * @override
      */
     onEventDidMount({ el, event }) {
@@ -56,6 +147,10 @@ export class AttendeeCalendarCommonRenderer extends CalendarCommonRenderer {
         }
     }
 
+    openActivityPopover(info) {
+        return; // todo
+    }
+
     /**
      * @override
      *
@@ -63,5 +158,24 @@ export class AttendeeCalendarCommonRenderer extends CalendarCommonRenderer {
      */
     isSelectionAllowed(event) {
         return true;
+    }
+
+    /**
+     * Map model records to full calendar events.
+     * Handling both "calendar.event" and "mail.activity" records as events.
+     */
+    mapRecordsToEvents() {
+        let events = super.mapRecordsToEvents();
+        if (this.props.model.showActivities) {
+            const activityEvents = Object.values(this.props.model.data.activities).map((r) => {
+                const event = this.convertRecordToEvent(r);
+                return {
+                    ...event,
+                    isActivity: true,
+                };
+            });
+            events = events.concat(activityEvents);
+        }
+        return events;
     }
 }
