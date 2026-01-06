@@ -325,8 +325,22 @@ export class ListController extends Component {
             // in edition. In this situation, we must wait for the model to be ready.
             await this.model.whenReady.promise;
         }
+        const { onCreate } = this.props.archInfo;
+        const { root } = this.model;
         const list = (group && group.list) || this.model.root;
-        if (this.editable && !list.isGrouped) {
+        if(onCreate){
+            const options = {
+                additionalContext: root.context,
+                onClose: async ({ noReload } = {}) => {
+                    if (!noReload) {
+                        await root.load();
+                        this.model.useSampleModel = false;
+                        this.render(true); // FIXME WOWL reactivity
+                    }
+                },
+            };
+            await this.actionService.doAction(onCreate, options);
+        } else if (this.editable && !list.isGrouped) {
             if (!(list instanceof DynamicRecordList)) {
                 throw new Error("List should be a DynamicRecordList");
             }
