@@ -73,8 +73,8 @@
                                 <br/>
                             </t>
                         </h4>
-                        <div class="mt-1" t-if="level.data.can_be_carryover || level.data.cap_accrued_time_yearly || level.data.maximum_leave">
-                            <t t-if="level.data.can_be_carryover">
+                        <div class="mt-1" t-if="level.data.accrued_gain_action == 'carryover' || level.data.cap_accrued_time_yearly || level.data.maximum_leave">
+                            <t t-if="level.data.accrued_gain_action == 'carryover'">
                                 <t t-if="level.data.action_with_unused_accruals == 'lost'">
                                     Unused days will be lost.<br/>
                                 </t>
