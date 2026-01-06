@@ -349,10 +349,13 @@ class Message(models.Model):
         allowed = self.browse(id_ for id_ in ids if id_ in allowed_ids)
         return allowed._as_query(order)
 
-    def _filter_records_for_message_operation(self, doc_model, doc_res_ids, operation):
+    def _filter_records_for_message_operation(self, doc_model, doc_res_ids, operation, filter_ar_method=None):
         """ Helper returning records on which 'operation' on mail.message is
         allowed, based on '_get_mail_message_access' behavior and potential
         model override. """
+        filter_ar_method = filter_ar_method if filter_ar_method in {
+            '_filter_access_rules', '_filter_access_rules_python',
+        } else '_filter_access_rules'
         documents_all = self.env[doc_model].with_context(active_test=False).browse(doc_res_ids)
         documents_per_operation = defaultdict(self.env[doc_model].browse)
         for document in documents_all:
@@ -366,7 +369,7 @@ class Message(models.Model):
         for record_operation, records in documents_per_operation.items():
             operation_allowed = records.check_access_rights(record_operation, raise_exception=False)
             if operation_allowed:
-                allowed += records._filter_access_rules(record_operation)
+                allowed += getattr(records, filter_ar_method)(record_operation)
         return allowed
 
     @api.model
