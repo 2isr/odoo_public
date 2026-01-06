@@ -432,6 +432,7 @@ export class DomPlugin extends Plugin {
                 // Ensure that edition boundaries do not have inline content.
                 wrapInlinesInBlocks(parent, {
                     baseContainerNodeName: this.dependencies.baseContainer.getDefaultNodeName(),
+                    unremovablePredicates: this.getResource("unremovable_node_predicates"),
                 });
             }
         }
