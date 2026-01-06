@@ -3485,6 +3485,33 @@ class TestUi(TestPointOfSaleHttpCommon):
             self.start_pos_tour("test_confirm_coupon_programs_one_by_one", login="pos_user")
             self.assertEqual(sync_counter['count'], 6)
 
+    def test_more_control_btn_active_when_rewards_available(self):
+        self.env['loyalty.program'].search([]).write({'active': False})
+        loyalty_program = self.env['loyalty.program'].create({
+            'name': 'Loyalty Program',
+            'program_type': 'loyalty',
+            'trigger': 'auto',
+            'applies_on': 'both',
+            'rule_ids': [(0, 0, {
+                'reward_point_amount': 1,
+                'reward_point_mode': 'unit',
+                'minimum_qty': 1,
+            })],
+            'reward_ids': [(0, 0, {
+                'reward_type': 'product',
+                'reward_product_id': self.whiteboard_pen.product_variant_id.id,
+                'reward_product_qty': 1,
+                'required_points': 1,
+            })],
+        })
+        self.start_pos_tour('test_more_control_btn_active_when_rewards_available')
+        self.assertEqual(loyalty_program.coupon_count, 1)
+        loyalty_card = loyalty_program.coupon_ids[0]
+        order = self.main_pos_config.current_session_id.order_ids[0]
+        self.assertEqual(loyalty_card.points, 1)
+        self.assertEqual(loyalty_card.source_pos_order_id.id, order.id)
+        self.assertEqual(loyalty_card.source_pos_order_partner_id.id, order.partner_id.id)
+
     def test_race_conditions_update_program(self):
         """This test ensures that the loyalty program update are correctly applied, even if a lot of programs applies on one order."""
         product_test = self.env['product.product'].create({
