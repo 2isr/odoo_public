@@ -19,6 +19,9 @@ export class ImageToolOption extends BaseOptionComponent {
         super.setup();
         this.state = useDomState((editingElement) => ({
             isImageAnimated: editingElement.classList.contains("o_animate"),
+            isDynamicSVG: editingElement.matches(
+                "img[src^='/html_editor/shape/'], img[src^='/web_editor/shape/']"
+            ),
         }));
     }
 }
