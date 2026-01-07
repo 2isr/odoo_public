@@ -60,8 +60,7 @@ from odoo import api
 from odoo.exceptions import AccessError
 from odoo.fields import Command
 from odoo.http.requestlib import Request, _request_stack, request
-from odoo.http.router import root
-from odoo.http.session import DEFAULT_LANG, get_default_session
+from odoo.http.session import DEFAULT_LANG, get_default_session, session_store
 from odoo.http.session import Session as OdooHttpSession
 from odoo.modules.registry import Registry
 from odoo.sql_db import Cursor, Savepoint
@@ -2173,6 +2172,15 @@ class Opener(requests.Session):
 
 
 class Response(requests.Response):
+    def session(self) -> Session | None:
+        sid = self.cookies.get('session_id', None)
+        if not sid:
+            return None
+        session = session_store.get(sid)
+        if session.is_new:
+            return None
+        return session
+
     def raise_for_status(self) -> Response:
         try:
             super().raise_for_status()
@@ -2373,13 +2381,17 @@ class HttpCase(TransactionCase):
 
     def logout(self, keep_db=True):
         self.session.logout(keep_db=keep_db)
-        root.session_store.save(self.session)
+        session_store.save(self.session)
+
+    def update_session(self, **items):
+        self.session.update(**items)
+        session_store.save(self.session)
 
     def authenticate(self, user, password, browser: ChromeBrowser = None):
         if getattr(self, 'session', None):
-            root.session_store.delete(self.session)
+            session_store.delete(self.session)
 
-        self.session = session = root.session_store.new()
+        self.session = session = session_store.new()
         session.update(get_default_session(), db=get_db_name())
         session.context['lang'] = DEFAULT_LANG
 
@@ -2406,7 +2418,7 @@ class HttpCase(TransactionCase):
                 session._update_session_token(env)
             session['context'] = dict(env['res.users'].context_get())
 
-        root.session_store.save(session)
+        session_store.save(session)
         # Reset the opener: turns out when we set cookies['foo'] we're really
         # setting a cookie on domain='' path='/'.
         #
