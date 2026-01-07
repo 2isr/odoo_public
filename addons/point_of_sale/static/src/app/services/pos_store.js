@@ -981,12 +981,6 @@ export class PosStore extends WithLazyGetterTrap {
             this.numberBuffer.reset();
         }
 
-        this.hasJustAddedProduct = true;
-        clearTimeout(this.productReminderTimeout);
-        this.productReminderTimeout = setTimeout(() => {
-            this.hasJustAddedProduct = false;
-        }, 3000);
-
         return order.getSelectedOrderline();
     }
 

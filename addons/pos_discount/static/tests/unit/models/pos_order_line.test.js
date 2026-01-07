@@ -28,10 +28,19 @@ test("Test taxes after fiscal position with discount product (should not change)
     const order = await getFilledOrder(store);
     order.fiscal_position_id = store.models["account.fiscal.position"].get(1);
     await store.applyDiscount(20);
-    const discountLine = order.getDiscountLine();
+    const discountLine = order.discountLines[0];
     const lineValues = discountLine.prepareBaseLineForTaxesComputationExtraValues();
     const recomputedTaxes = order.fiscal_position_id.getTaxesAfterFiscalPosition(
         discountLine.product_id.taxes_id
     );
     expect(recomputedTaxes).not.toBe(lineValues.tax_ids);
+});
+
+test("discountLines", async () => {
+    const store = await setupPosEnv();
+    const order = await getFilledOrder(store);
+    await store.applyDiscount(10);
+    const discountLines = order.discountLines;
+    expect(discountLines.length).toBe(2);
+    expect(order.globalDiscountPc).toBe(10);
 });

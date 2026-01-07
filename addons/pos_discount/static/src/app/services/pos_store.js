@@ -13,6 +13,12 @@ patch(PosStore.prototype, {
         }
     },
     async applyDiscount(percent, order = this.getOrder()) {
+        const taxKey = (taxIds) =>
+            taxIds
+                .map((tax) => tax.id)
+                .sort((a, b) => a - b)
+                .join("_");
+
         const lines = order.getOrderlines();
         const product = this.config.discount_product_id;
 
@@ -25,7 +31,12 @@ patch(PosStore.prototype, {
             });
             return;
         }
-        const tobeRemoved = order.getDiscountLine(); // remove once we successfully create new line
+        const discountLinesMap = {};
+        (order.discountLines || []).forEach((line) => {
+            const key = taxKey(line.tax_ids);
+            discountLinesMap[key] = line;
+        });
+        const isGlobalDiscountBtnClicked = Object.keys(discountLinesMap).length === 0;
 
         const discountableLines = lines.filter((line) => line.isGlobalDiscountApplicable());
         const baseLines = discountableLines.map((line) =>
@@ -55,21 +66,30 @@ patch(PosStore.prototype, {
         for (const baseLine of globalDiscountBaseLines) {
             const extra_tax_data = accountTaxHelpers.export_base_line_extra_tax_data(baseLine);
             extra_tax_data.discount_percentage = percent;
-            const line = await this.addLineToOrder(
-                {
+
+            const key = taxKey(baseLine.tax_ids);
+            const existingLine = discountLinesMap[key];
+
+            if (existingLine && existingLine.price_unit === baseLine.price_unit) {
+                delete discountLinesMap[key];
+            } else {
+                this.data.models["pos.order.line"].create({
                     product_id: baseLine.product_id,
                     price_unit: baseLine.price_unit,
                     qty: baseLine.quantity,
                     tax_ids: [["link", ...baseLine.tax_ids]],
                     product_tmpl_id: baseLine.product_id.product_tmpl_id,
                     extra_tax_data: extra_tax_data,
-                },
-                order,
-                { merge: false }
-            );
-            if (line) {
-                tobeRemoved?.delete();
+                    order_id: order,
+                });
             }
+        }
+        Object.values(discountLinesMap).forEach((line) => {
+            line.delete();
+        });
+
+        if (isGlobalDiscountBtnClicked) {
+            order.selectOrderline(order.discountLines.at(-1));
             this.numpadMode = "price";
         }
     },
