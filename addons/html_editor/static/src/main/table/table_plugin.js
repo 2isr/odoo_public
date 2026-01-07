@@ -515,16 +515,18 @@ export class TablePlugin extends Plugin {
      * @param {HTMLTableCellElement} cell
      */
     moveColumn(targetIndex, cell) {
-        const columnIndex = getColumnIndex(cell);
+        const table = closestElement(cell, "table");
+        const tableGrid = this.buildTableGrid(table);
+        const columnIndex = tableGrid[0].indexOf(cell);
         const nColumns = cell.parentElement.children.length;
         if (targetIndex < 0 || targetIndex >= nColumns || targetIndex === columnIndex) {
             return;
         }
 
         const selectionToRestore = this.dependencies.selection.getEditableSelection();
-        [...cell.parentElement.parentElement.children].map((tr) => {
-            const tdToMove = tr.children[columnIndex];
-            const targetTd = tr.children[targetIndex];
+        [...tableGrid].map((tr) => {
+            const tdToMove = tr[columnIndex];
+            const targetTd = tr[targetIndex];
             if (targetIndex < columnIndex) {
                 targetTd.before(tdToMove);
             } else {
@@ -533,6 +535,7 @@ export class TablePlugin extends Plugin {
         });
 
         this.dependencies.selection.setSelection(selectionToRestore);
+        this.tableGridMap.delete(table);
     }
 
     /**
@@ -576,6 +579,7 @@ export class TablePlugin extends Plugin {
             }
         }
         this.dependencies.selection.setSelection(selectionToRestore);
+        this.tableGridMap?.delete(closestElement(row, "table"));
     }
 
     /**
