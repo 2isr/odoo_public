@@ -111,17 +111,22 @@ export class Attachment extends FileModelMixin(Record) {
     }
 
     async setPdfThumbnail() {
-        const { isPdfValid, thumbnail } = await generatePdfThumbnail(
-            url(
-                `/mail/attachment/pdf_first_page/${this.id}`,
-                assignDefined({}, { access_token: this.ownership_token })
-            )
+        const has_embedded_pdf = this.documentData?.has_embedded_pdf === true;
+
+        let attachmentUrl = url(
+            `/mail/attachment/pdf_first_page/${this.id}`,
+            assignDefined({}, { access_token: this.ownership_token })
         );
+        if(has_embedded_pdf)
+            attachmentUrl = `/documents/content/${encodeURIComponent(this.documentData.access_token)}?download=0`;
+
+        const { isPdfValid, thumbnail } = await generatePdfThumbnail(attachmentUrl);
+
         if (isPdfValid !== undefined) {
             rpc(
                 `/mail/attachment/update_thumbnail`,
                 assignDefined(
-                    { attachment_id: this.id, thumbnail },
+                    { attachment_id: this.id, thumbnail, has_embedded_pdf },
                     { access_token: this.ownership_token }
                 )
             );

@@ -133,7 +133,7 @@ class AttachmentController(ThreadController):
         type="jsonrpc",
     )
     @add_guest_to_context
-    def mail_attachement_update_thumbnail(self, attachment_id, thumbnail=None, access_token=None):
+    def mail_attachement_update_thumbnail(self, attachment_id, thumbnail=None, has_embedded_pdf=False, access_token=None):
         """Updates the thumbnail of an attachment."""
         attachment = request.env["ir.attachment"].browse(int(attachment_id)).exists()
         if not attachment or (
@@ -143,7 +143,7 @@ class AttachmentController(ThreadController):
             raise request.not_found()
         # sudo: ir.attachment: access check is done above, sudo necessary for guests
         attachment_sudo = attachment.sudo()
-        if attachment_sudo.mimetype != "application/pdf":
+        if attachment_sudo.mimetype != "application/pdf" and not has_embedded_pdf:
             raise UserError(request.env._("Only PDF files can have thumbnail."))
         if not thumbnail:
             with file_open("web/static/img/mimetypes/unknown.svg") as unknown_svg:
