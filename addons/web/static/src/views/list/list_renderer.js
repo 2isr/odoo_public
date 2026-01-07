@@ -139,7 +139,7 @@ export class ListRenderer extends Component {
 
     setup() {
         this.uiService = useService("ui");
-        this.offlineUI = useService("offline_ui");
+        this.offline = useService("offline");
         this.offlineStatus = useOfflineStatus();
         this.notificationService = useService("notification");
         this.orm = useService("orm");
@@ -952,7 +952,7 @@ export class ListRenderer extends Component {
         }
         if (
             this.offlineStatus.offline &&
-            !this.offlineUI.visited[this.env.config.actionId]?.views.form?.[record.resId]
+            !this.offline.visited[this.env.config.actionId]?.views.form?.[record.resId]
         ) {
             classNames.push("o_disabled_offline");
         }
@@ -1020,7 +1020,7 @@ export class ListRenderer extends Component {
             } else {
                 if (
                     !this.offlineStatus.offline ||
-                    this.offlineUI.visited[this.env.config.actionId]?.views.form?.[record.resId]
+                    this.offline.visited[this.env.config.actionId]?.views.form?.[record.resId]
                 ) {
                     classNames.push("cursor-pointer");
                 }

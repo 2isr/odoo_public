@@ -166,7 +166,7 @@ export class FormController extends Component {
         this.viewService = useService("view");
         this.ui = useService("ui");
         this.offlineStatus = useOfflineStatus();
-        this.offlineUI = useService("offline_ui");
+        this.offline = useService("offline");
         useBus(this.ui.bus, "resize", this.render);
 
         this.archInfo = this.props.archInfo;
@@ -300,7 +300,7 @@ export class FormController extends Component {
                 let resIds = this.model.root.resIds;
                 if (this.offlineStatus.offline) {
                     const actionId = this.env.config.actionId;
-                    const visitedResIds = this.offlineUI.visited[actionId]?.views.form || {};
+                    const visitedResIds = this.offline.visited[actionId]?.views.form || {};
                     resIds = resIds.filter(
                         (resId) => resId in visitedResIds || resId === this.model.root.resId
                     );

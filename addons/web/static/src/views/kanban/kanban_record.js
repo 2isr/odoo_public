@@ -188,7 +188,7 @@ export class KanbanRecord extends Component {
         this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.offlineStatus = useOfflineStatus();
-        this.offlineUI = useService("offline_ui");
+        this.offline = useService("offline");
 
         const { Compiler, archInfo } = this.props;
         const ViewCompiler = Compiler || KanbanCompiler;
@@ -272,7 +272,7 @@ export class KanbanRecord extends Component {
         }
         if (
             this.offlineStatus.offline &&
-            !this.offlineUI.visited[this.env.config.actionId]?.views.form?.[record.resId]
+            !this.offline.visited[this.env.config.actionId]?.views.form?.[record.resId]
         ) {
             classes.push("o_disabled_offline");
         }

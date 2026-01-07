@@ -23,11 +23,15 @@ function onlineUI() {
     });
 }
 
-// FIXME: move to /webclient (the whole offline folder)
 export const offlineService = {
-    async start() {
+    async start(env) {
         let timeout;
         let observer;
+        // To change to INDEXEDDB !!
+        const KEY = "ui-items-available-offline" + (env.debug ? "-debug" : "");
+        const rawValue = browser.sessionStorage.getItem(KEY);
+        const visited = rawValue ? JSON.parse(rawValue) : {};
+        // END TO CHANGE !!!
 
         async function checkConnection() {
             try {
@@ -45,7 +49,6 @@ export const offlineService = {
             },
             () => {
                 if (status.offline) {
-                    // TODO: move this into offlineUIService? Or move everything in wbeclient?
                     // Disable everything in the UI that isn't marked as available offline
                     offlineUI();
                     // Create an observer instance linked to the callback function to keep disabling
@@ -95,7 +98,43 @@ export const offlineService = {
             }
         });
 
+        function markAsVisited({ actionId, query, resId, facets, length }, viewType) {
+            if (actionId && (length > 0 || resId) && !status.offline) {
+                // TODO: how to check if action is cached?
+                visited[actionId] = visited[actionId] || { views: {} };
+                visited[actionId].views[viewType] = visited[actionId].views[viewType] || {};
+                const id = resId ?? JSON.stringify(query);
+                const count = visited[actionId].views[viewType][id]?.count || 0;
+                delete visited[actionId].views[viewType][id]; // s.t. it is re-added at the end (last visited first)
+                visited[actionId].views[viewType][id] = { count: count + 1 };
+                if (facets) {
+                    visited[actionId].views[viewType][id].facets = facets;
+                }
+                browser.sessionStorage.setItem(KEY, JSON.stringify(visited)); // TODO: if kept in session storage, try/catch?
+            }
+        }
+
+        env.bus.addEventListener("FORM:RECORD-LOADED", ({ detail }) => {
+            markAsVisited(detail, "form");
+        });
+
+        env.bus.addEventListener("KANBAN_VIEW:ROOT_LOADED", ({ detail }) =>
+            markAsVisited(detail, "kanban")
+        );
+        env.bus.addEventListener("LIST_VIEW:ROOT_LOADED", ({ detail }) =>
+            markAsVisited(detail, "list")
+        );
+
+        rpcBus.addEventListener("CLEAR-CACHES", () => {
+            visited.debug = {};
+            for (const key of Object.keys(visited)) {
+                delete visited[key];
+            }
+            browser.sessionStorage.removeItem(KEY);
+        });
+
         return {
+            visited,
             status,
             checkConnection,
         };

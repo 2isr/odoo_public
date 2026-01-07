@@ -111,7 +111,7 @@ export class ControlPanel extends Component {
 
     setup() {
         this.actionService = useService("action");
-        this.offlineUI = useService("offline_ui");
+        this.offline = useService("offline");
         this.offlineStatus = useOfflineStatus();
         this.pagerProps = this.env.config.pagerProps
             ? useState(this.env.config.pagerProps)
@@ -412,7 +412,7 @@ export class ControlPanel extends Component {
     isViewAvailable(view) {
         return (
             !this.offlineStatus.offline ||
-            this.offlineUI.visited[this.env.config.actionId]?.views[view.type]
+            this.offline.visited[this.env.config.actionId]?.views[view.type]
         );
     }
 
