@@ -16,7 +16,7 @@ export class PosPayment extends Base {
 
     initState() {
         super.initState();
-        this.uiState = { qrCode: null };
+        this.uiState = { qrCode: null, initStateDate: DateTime.now() };
     }
 
     get qrPaymentData() {

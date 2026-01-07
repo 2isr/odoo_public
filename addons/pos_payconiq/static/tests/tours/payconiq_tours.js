@@ -1,0 +1,400 @@
+import * as ProductScreen from "@point_of_sale/../tests/pos/tours/utils/product_screen_util";
+import * as PaymentScreen from "@point_of_sale/../tests/pos/tours/utils/payment_screen_util";
+import * as FeedbackScreen from "@point_of_sale/../tests/pos/tours/utils/feedback_screen_util";
+import * as Numpad from "@point_of_sale/../tests/generic_helpers/numpad_util";
+import * as Chrome from "@point_of_sale/../tests/pos/tours/utils/chrome_util";
+import * as Dialog from "@point_of_sale/../tests/generic_helpers/dialog_util";
+import * as Payconiq from "./utils/payconiq_utils.js";
+import { registry } from "@web/core/registry";
+
+const initOrder = () =>
+    [
+        ProductScreen.clickDisplayedProduct("Desk Pad"),
+        Numpad.click("Price"),
+        Numpad.enterValue("10"),
+        Payconiq.wait(200),
+        ProductScreen.clickPayButton(),
+    ].flat();
+
+const memo = {};
+registry.category("web_tour.tours").add("payconiq_failed_to_create_payment", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Add a new payment line using Payconiq but the request return an error 401
+            Payconiq.setupPayconiqErrorHttp(memo),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closePayconiqApiErrorDialog(401),
+            Payconiq.hasActionState("retry"),
+
+            // Retry to send the payment via the action state button
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closePayconiqApiErrorDialog(401),
+            Payconiq.teardownPayconiqErrorHttp(memo),
+
+            // Delete the faulty payment line
+            PaymentScreen.clickPaymentlineDelButton("Payconiq - Display", "10.00"),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_can_send_request", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Order 1001 - Display [A]
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Order 1001 - Display [B]
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Order 1001 - Sticker 1 [C]
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 1"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // ERROR + Not created => Order 1001 - Sticker 1 [D]
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 1"),
+            Payconiq.closeStickerAlreadyInUseErrorDialog(),
+            PaymentScreen.countPaymentlinesIs(3),
+
+            // Cancel C and retry creating D
+            PaymentScreen.clickPaymentline("Payconiq - Sticker 1", undefined, 3),
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.hasActionState("retry"),
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 1"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // ERROR => Retry C
+            PaymentScreen.clickPaymentline("Payconiq - Sticker 1", undefined, 3),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeStickerAlreadyInUseErrorDialog(),
+            Payconiq.hasActionState("retry"),
+
+            // Order 1001 - Sticker 2 [E]
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 2"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Order 1002 - Display [F]
+            Payconiq.clickNewOrder(),
+            initOrder(),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // ERROR + Not created =>  Order 1002 - Sticker 2 [G]
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 2"),
+            Payconiq.closeStickerAlreadyInUseErrorDialog(),
+            PaymentScreen.countPaymentlinesIs(1),
+
+            // Cancel E and retry creating G
+            Payconiq.clickOrder("1001"),
+            PaymentScreen.clickPaymentline("Payconiq - Sticker 2", undefined, 5),
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.clickOrder("1002"),
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 2"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // ERROR => Retry E
+            Payconiq.clickOrder("1001"),
+            PaymentScreen.clickPaymentline("Payconiq - Sticker 2", undefined, 5),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeStickerAlreadyInUseErrorDialog(),
+            Payconiq.hasActionState("retry"),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_show_qr_code", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Display waiting
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.isQrPopupDisplayed("10.00"),
+            Payconiq.closeQrPopup(),
+            Payconiq.showQrPopup(),
+            Payconiq.isQrPopupDisplayed("10.00"),
+            Payconiq.closeQrPopup(),
+
+            // Display cancel
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.isShowQrCodeButtonDisabled(),
+
+            // Display retry
+            PaymentScreen.enterPaymentLineAmount("Payconiq - Display", "2.00"),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.isQrPopupDisplayed("2.00"),
+            Payconiq.closeQrPopup(),
+            Payconiq.showQrPopup(),
+            Payconiq.isQrPopupDisplayed("2.00"),
+            Payconiq.closeQrPopup(),
+
+            // Sticker waiting
+            PaymentScreen.clickPaymentMethod("Payconiq - Sticker 1"),
+            Payconiq.hasNoQrPopup(),
+            Payconiq.showQrPopup(),
+            Payconiq.isQrPopupDisplayed("10.00"),
+            Payconiq.closeQrPopup(),
+
+            // Sticker cancel
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.isShowQrCodeButtonDisabled(),
+
+            // Sticker retry
+            PaymentScreen.enterPaymentLineAmount("Payconiq - Sticker 1", "3.00"),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.hasNoQrPopup(),
+            Payconiq.showQrPopup(),
+            Payconiq.isQrPopupDisplayed("3.00"),
+            Payconiq.closeQrPopup(),
+
+            // Open display sticker without selecting it and pay for the sticker
+            Payconiq.showQrPopup({ lineName: "Payconiq - Display" }),
+            Payconiq.isQrPopupDisplayed("2.00"),
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            Payconiq.isQrPopupDisplayed("2.00"),
+
+            // Pay now for the display
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 2),
+            Payconiq.hasNoQrPopup(),
+
+            // Payment failed close qr
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.isQrPopupDisplayed("5.00"),
+            Payconiq.mockCallbackPayconic("FAILED"),
+            Payconiq.hasNoQrPopup(),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_success_payment", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Order 1001 - Display 5€ [A]
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.clickActionStateButton("Cancel"),
+            PaymentScreen.enterPaymentLineAmount("Payconiq - Display", "5.00"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Order 1001 - Display 2€ [B]
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.clickActionStateButton("Cancel"),
+            PaymentScreen.enterPaymentLineAmount("Payconiq - Display", "2.00"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Pay payment line A
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 2),
+            PaymentScreen.clickPaymentline("Payconiq - Display", "5.00"),
+            Payconiq.hasActionState("done"),
+            PaymentScreen.clickPaymentline("Payconiq - Display", "2.00"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Pay payment line B
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 1),
+            Payconiq.hasActionState("done"),
+
+            // Order 1001 - Display 3€ (fully paid) [C]
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Pay payment line C - Autovalidate order
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.clickNextOrder(),
+
+            // Order 1002 - Display 5€ [D]
+            initOrder(),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.clickActionStateButton("Cancel"),
+            PaymentScreen.enterPaymentLineAmount("Payconiq - Display", "5.00"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Pay payment line D while on another order - notified
+            Payconiq.clickNewOrder(),
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            Payconiq.notifiedOrderPartiallyPaid("1002"),
+
+            // Order 1002 - Display 5€ (fully paid) [E]
+            Payconiq.clickOrder("1002"),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Pay payment line E while on another order - notified + NOT autovalidate
+            Payconiq.clickOrder("1003"),
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            Payconiq.notifiedOrderFullyPaid("1002"),
+            Payconiq.clickOrder("1002"),
+            PaymentScreen.clickValidate(),
+            FeedbackScreen.isShown(),
+
+            // Order 1003 - Force done payment [F] - autovalidate
+            FeedbackScreen.clickNextOrder(),
+            initOrder(),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.clickActionStateButton("Force Done"),
+            FeedbackScreen.isShown(),
+
+            // Order 1004 - Receive a IDENTIFIED callback [G] - autovalidate
+            FeedbackScreen.clickNextOrder(),
+            initOrder(),
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.mockCallbackPayconic("IDENTIFIED"),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            FeedbackScreen.isShown(),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_failed_payment", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Add a new payment line using Payconiq
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Simulate a AUTHORIZATION_FAILED payment from Payconiq side
+            Payconiq.mockCallbackPayconic("AUTHORIZATION_FAILED"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.notifiedPayconiqPaymentError("Payment failed"),
+
+            // Simulate a FAILED payment from Payconiq side
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.mockCallbackPayconic("FAILED"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.notifiedPayconiqPaymentError("Payment failed"),
+
+            // Simulate a EXPIRED payment from Payconiq side
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.mockCallbackPayconic("EXPIRED"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.notifiedPayconiqPaymentError("Payment expired"),
+
+            // Simulate a CANCELLED payment from Payconiq side
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.hasActionState("waiting_customer_action"),
+            Payconiq.mockCallbackPayconic("CANCELLED"),
+            Payconiq.hasActionState("retry"),
+            Payconiq.notifiedPayconiqPaymentError("Payment cancelled"),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_cancel_identified_payment", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Add a new payment line using Payconiq
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Simulate an identified payment from Payconiq side
+            Payconiq.mockCallbackPayconic("IDENTIFIED"),
+            Payconiq.hasActionState("waiting_customer_action"), // Status has changed to 'identified' but it uses the same action state as 'waitingCustomerAction' status
+
+            // Cancel the payment having a 'identified' status --> ask to force cancel the payment
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.payconiqAskForceCancelDialogIsShown(),
+            Dialog.confirm("Ok"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Force cancel the payment
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.payconiqAskForceCancelDialogIsShown(),
+            Dialog.confirm("Force Cancel", ".btn-secondary"),
+            Payconiq.hasActionState("retry"),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_failed_to_cancel_payment_error_422", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Add a new payment line using Payconiq
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Cancel the payment with an error 422 thrown --> ask to force cancel the payment
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.payconiqAskForceCancelDialogIsShown(),
+            Dialog.confirm("Ok"),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Force cancel the payment
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.payconiqAskForceCancelDialogIsShown(),
+            Dialog.confirm("Force Cancel", ".btn-secondary"),
+            Payconiq.hasActionState("retry"),
+
+            // Can retry to send the payment
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("payconiq_failed_to_cancel_payment_error_429", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            initOrder(),
+
+            // Add a new payment line using Payconiq
+            PaymentScreen.clickPaymentMethod("Payconiq - Display"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+
+            // Cancel the payment with an error 429 thrown --> caught and ignore the error
+            Payconiq.clickActionStateButton("Cancel"),
+            Payconiq.hasActionState("retry"),
+
+            // Can retry to send the payment
+            Payconiq.clickActionStateButton("Retry"),
+            Payconiq.closeQrPopup(),
+            Payconiq.hasActionState("waiting_customer_action"),
+        ].flat(),
+});

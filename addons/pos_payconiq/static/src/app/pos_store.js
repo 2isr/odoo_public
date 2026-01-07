@@ -35,6 +35,9 @@ patch(PosStore.prototype, {
         }
 
         const closeQrCode = () => {
+            if (paymentLine.uuid !== this.qrCode?.paymentline.uuid) {
+                return;
+            }
             this.closeQrCode();
             paymentLine.updateCustomerDisplayQrCode(null);
         };
