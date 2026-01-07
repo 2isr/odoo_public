@@ -16,27 +16,8 @@ export class OperationPlugin extends Plugin {
     static shared = ["next", "hasTimedOut"];
 
     setup() {
-        const beforeAction = () => this.dependencies.history.makeSavePoint();
-        const onTimeout = (rollback) => {
-            rollback();
-
-            this.services.notification.add(_t("A technical issue occured, please retry later"), {
-                type: "danger",
-                sticky: true,
-                buttons: [
-                    {
-                        name: _t("Discard"),
-                        onClick: async () => {
-                            if (this.config.closeEditor) {
-                                await this.config.closeEditor();
-                            }
-                        },
-                    },
-                ],
-            });
-        };
-
-        this.operation = new Operation(this.document, beforeAction, onTimeout);
+        this._hasTimedOut = false;
+        this.operation = new Operation(this.document);
     }
 
     /**
@@ -46,12 +27,48 @@ export class OperationPlugin extends Plugin {
      * @param {OperationParams} params
      * @returns {Promise<void>}
      */
-    next(fn, params) {
-        return this.operation.next(fn, params);
+    next(fn, params = {}) {
+        const canTimeout = params.canTimeout !== undefined ? params.canTimeout : true;
+        let rollback;
+        return this.operation
+            .next(() => {
+                if (canTimeout) {
+                    rollback = this.dependencies.history.makeSavePoint();
+                }
+                if (fn) {
+                    return fn();
+                }
+            }, params)
+            .then((result) => {
+                if (result && result.status && rollback) {
+                    this._hasTimedOut = true;
+                    this.onTimeout(rollback);
+                }
+                return result;
+            });
+    }
+
+    onTimeout(rollback) {
+        rollback();
+
+        this.services.notification.add(_t("A technical issue occured, please retry later"), {
+            type: "danger",
+            sticky: true,
+            buttons: [
+                {
+                    name: _t("Discard"),
+                    onClick: async () => {
+                        if (this.config.closeEditor) {
+                            await this.config.closeEditor();
+                        }
+                    },
+                },
+            ],
+        });
     }
 
     hasTimedOut() {
-        return this.operation.hasTimedOut();
+        return this._hasTimedOut;
     }
 }
 

@@ -22,18 +22,31 @@ import { Mutex } from "@web/core/utils/concurrency";
  * @property {Number} [timeout=10000]
  */
 
+class CustomMutex extends Mutex {
+    constructor() {
+        super();
+        this._queueId = 0;
+    }
+
+    clearQueue() {
+        this._queueId++;
+    }
+
+    async exec(action) {
+        const queueId = this._queueId;
+        return super.exec(() => {
+            if (queueId !== this._queueId) {
+                return;
+            }
+            return action();
+        });
+    }
+}
+
 export class Operation {
-    constructor(
-        editableDocument = document,
-        beforeActionCallback = () => {},
-        onTimeoutCallback = () => {}
-    ) {
-        this.mutex = new Mutex();
+    constructor(editableDocument = document) {
+        this.mutex = new CustomMutex();
         this.editableDocument = editableDocument;
-        this._beforeActionCallback = beforeActionCallback;
-        this._onTimeoutCallback = onTimeoutCallback;
-        this._lastTimeoutTs = 0;
-        this._currentRollback = null;
     }
 
     /**
@@ -69,7 +82,7 @@ export class Operation {
                 cancelResolve?.();
                 // Cancel in the mutex to wait for the revert before the next
                 // apply.
-                this._execWithTimeout(async () => {
+                this.mutex.exec(async () => {
                     await cancelPrevious?.();
                 });
             });
@@ -79,99 +92,60 @@ export class Operation {
             cancelResolve = resolve;
         });
 
-        return this._execWithTimeout(
-            async () => {
+        let isTimeoutPromise = false;
+        return this.mutex.exec(async () => {
+            if (isCancel) {
+                return;
+            }
+            let cancelTimeoutPromise;
+            if (canTimeout) {
+                cancelTimeoutPromise = new Promise((resolve) => {
+                    setTimeout(() => {
+                        isTimeoutPromise = true;
+                        resolve();
+                    }, timeout);
+                });
+            }
+
+            const removeLoadingElement = this.addLoadingElement(
+                withLoadingEffect,
+                loadingEffectDelay,
+                shouldInterceptClick
+            );
+            const applyOperation = async () => {
+                const loadResult = await load();
+
                 if (isCancel) {
                     return;
                 }
+                this.previousLoadResolve = null;
 
-                const removeLoadingElement = this.addLoadingElement(
-                    withLoadingEffect,
-                    loadingEffectDelay,
-                    shouldInterceptClick
-                );
-                const applyOperation = async () => {
-                    const loadResult = await load();
-
-                    if (isCancel) {
-                        return;
-                    }
-                    this.previousLoadResolve = null;
-
-                    // Cancel the operation if the iframe has been reloaded
-                    // and does not have a browsing context anymore.
-                    if (!this.editableDocument.defaultView) {
-                        return;
-                    }
-
-                    await fn?.(loadResult);
-                };
-
-                try {
-                    await Promise.race([
-                        Promise.all([cancelLoadPromise, cancelTimePromise]),
-                        applyOperation(),
-                    ]);
-                } finally {
-                    removeLoadingElement();
+                // Cancel the operation if the iframe has been reloaded
+                // and does not have a browsing context anymore.
+                if (!this.editableDocument.defaultView) {
+                    return;
                 }
-            },
-            { timeout, canTimeout }
-        );
-    }
 
-    async _execWithTimeout(action, { timeout, canTimeout } = {}) {
-        const queuedAt = Date.now();
-        return this.mutex.exec(async () => {
-            if (queuedAt <= this._lastTimeoutTs) {
-                return;
-            }
+                await fn?.(loadResult);
+            };
 
-            if (!canTimeout) {
-                return action();
-            }
-
-            this._currentRollback = await this._beforeActionCallback();
-
-            let timeoutId;
-            const actionPromise = (async () => {
-                try {
-                    const result = await action();
-                    return { status: "resolved", result };
-                } catch (error) {
-                    return { status: "rejected", error };
+            try {
+                const promises = [
+                    Promise.all([cancelLoadPromise, cancelTimePromise]),
+                    applyOperation(),
+                ];
+                if (cancelTimeoutPromise) {
+                    promises.push(cancelTimeoutPromise);
                 }
-            })();
-            const timeoutPromise = new Promise((resolve) => {
-                timeoutId = setTimeout(() => resolve({ status: "timeout" }), timeout);
-            });
-
-            const winner = await Promise.race([actionPromise, timeoutPromise]);
-            if (timeoutId) {
-                clearTimeout(timeoutId);
+                await Promise.race(promises);
+            } finally {
+                if (isTimeoutPromise) {
+                    this.mutex.clearQueue();
+                }
+                removeLoadingElement();
             }
-
-            if (winner.status === "timeout") {
-                this._registerTimeout();
-                return;
-            }
-
-            this._currentRollback = null;
-            if (winner.status === "resolved") {
-                return winner.result;
-            }
-            throw winner.error;
+            return { status: isTimeoutPromise };
         });
-    }
-
-    _registerTimeout() {
-        this._lastTimeoutTs = Date.now();
-        this._onTimeoutCallback(this._currentRollback);
-        this._currentRollback = null;
-    }
-
-    hasTimedOut() {
-        return this._lastTimeoutTs !== 0;
     }
 
     /**
