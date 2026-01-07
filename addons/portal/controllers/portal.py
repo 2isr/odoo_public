@@ -311,7 +311,7 @@ class CustomerPortal(Controller):
         base_fields.add('phone')  # not required for quick checkout (event)
         return base_fields | self._get_mandatory_address_fields(country_sudo)
 
-    def _check_delivery_address(self, partner_sudo):
+    def _check_delivery_address(self, partner_sudo, **kwargs):
         """ Check that all mandatory delivery fields are filled for the given partner.
 
         :param res.partner partner_sudo: The partner whose delivery address to check.

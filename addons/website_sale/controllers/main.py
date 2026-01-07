@@ -1760,7 +1760,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
         delivery_partner_sudo = order_sudo.partner_shipping_id
         if (
             not order_sudo.only_services
-            and not self._check_delivery_address(delivery_partner_sudo)
+            and not self._check_delivery_address(delivery_partner_sudo, order_sudo=order_sudo)
             and delivery_partner_sudo._can_be_edited_by_current_customer(order_sudo=order_sudo)
         ):
             return request.redirect(
