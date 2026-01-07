@@ -2880,6 +2880,44 @@ export class PosStore extends WithLazyGetterTrap {
         );
     }
 
+    // -------- Order Validation -------- //
+    getValidationOrderOptions({ order = this.getOrder() } = {}) {
+        const opts = { pos: this, orderUuid: order.uuid };
+
+        // Fast payment should be applied in the following cases:
+        // 1. When there are no existing payment lines, but a payment method is configured.
+        // 2. When the customer's due has been settled (i.e., a negative payment entry exists).
+        //    In this case, the negative payment line is present in `paymentLines` but not shown in the UI,
+        //    so `fastPayment` should still be triggered by passing `opts`.
+        const paymentLines = order.payment_ids;
+        if (
+            !paymentLines.length ||
+            (!order.is_refund &&
+                paymentLines.length === 1 &&
+                this.currency.isNegative(paymentLines[0].amount))
+        ) {
+            opts.fastPaymentMethod = this.config.payment_method_ids[0];
+        }
+        return opts;
+    }
+
+    async validateOrder({ order = this.getOrder(), isForceValidate = false } = {}) {
+        const validationOptions = this.getValidationOrderOptions({ order });
+        const validation = new OrderPaymentValidation(validationOptions);
+        return await validation.validateOrder(isForceValidate);
+    }
+
+    async autoValidateOrder({ order = this.getOrder(), isForceValidate } = {}) {
+        if (
+            order.toBeValidate() &&
+            this.config.auto_validate_electronic_payment &&
+            !order.isRefundInProcess()
+        ) {
+            return await this.validateOrder({ order, isForceValidate });
+        }
+        return true;
+    }
+
     async validateOrderFast(paymentMethod) {
         const validation = new OrderPaymentValidation({
             pos: this,

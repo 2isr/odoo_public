@@ -1,6 +1,6 @@
 import { _t } from "@web/core/l10n/translation";
 import { parseFloat } from "@web/views/fields/parsers";
-import { useErrorHandlers, useAsyncLockedMethod } from "@point_of_sale/app/hooks/hooks";
+import { useErrorHandlers } from "@point_of_sale/app/hooks/hooks";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -15,7 +15,6 @@ import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { Component, onMounted } from "@odoo/owl";
 import { Numpad, enhancedButtons } from "@point_of_sale/app/components/numpad/numpad";
 import { useRouterParamsChecker } from "@point_of_sale/app/hooks/pos_router_hook";
-import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
 
 export class PaymentScreen extends Component {
     static template = "point_of_sale.PaymentScreen";
@@ -42,28 +41,11 @@ export class PaymentScreen extends Component {
         useRouterParamsChecker();
         useErrorHandlers();
         this.error = false;
-        this.validateOrder = useAsyncLockedMethod(this.validateOrder);
         onMounted(this.onMounted);
     }
 
     get configPaymentMethods() {
         return this.pos.config.payment_method_ids.slice().sort((a, b) => a.sequence - b.sequence);
-    }
-    async validateOrder(isForceValidate = false, orderUuid) {
-        const validationOptions = this.getValidationOptions(orderUuid);
-        const validation = new OrderPaymentValidation(validationOptions);
-        await validation.validateOrder(isForceValidate);
-    }
-
-    async autoValidateOrder(order, isForceValidate) {
-        const config = this.pos.config;
-        if (
-            order.toBeValidate() &&
-            config.auto_validate_electronic_payment &&
-            !order.isRefundInProcess()
-        ) {
-            await this.validateOrder(isForceValidate, order.uuid);
-        }
     }
 
     onMounted() {
@@ -83,28 +65,6 @@ export class PaymentScreen extends Component {
         ) {
             this.currentOrder.setToInvoice(true);
         }
-    }
-
-    getValidationOptions(orderUuid) {
-        const order = orderUuid
-            ? this.pos.models["pos.order"].getBy("uuid", orderUuid)
-            : this.currentOrder;
-        const opts = { pos: this.pos, orderUuid: order.uuid };
-
-        // Fast payment should be applied in the following cases:
-        // 1. When there are no existing payment lines, but a payment method is configured.
-        // 2. When the customer's due has been settled (i.e., a negative payment entry exists).
-        //    In this case, the negative payment line is present in `paymentLines` but not shown in the UI,
-        //    so `fastPayment` should still be triggered by passing `opts`.
-        if (
-            !this.paymentLines.length ||
-            (!order.is_refund &&
-                this.paymentLines.length === 1 &&
-                this.pos.currency.isNegative(this.paymentLines[0].amount))
-        ) {
-            opts.fastPaymentMethod = this.payment_methods_from_config[0];
-        }
-        return opts;
     }
 
     getNumpadButtons() {
@@ -374,6 +334,10 @@ export class PaymentScreen extends Component {
         }
     }
 
+    async validateOrder(args = {}) {
+        await this.pos.validateOrder(args);
+    }
+
     async sendPaymentRequest(line) {
         const { status: canSend, message } = this.pos.canSendPaymentRequest({
             paymentline: line,
@@ -398,7 +362,7 @@ export class PaymentScreen extends Component {
         // Automatically validate the order when after an electronic payment,
         // the current order is fully paid and due is zero.
         if (isPaymentSuccessful) {
-            await this.autoValidateOrder(line.pos_order_id, false);
+            await this.pos.autoValidateOrder();
         }
     }
 
@@ -412,7 +376,7 @@ export class PaymentScreen extends Component {
 
     async sendForceDone(line) {
         line.setPaymentStatus("done");
-        await this.autoValidateOrder(line.pos_order_id, false);
+        await this.pos.autoValidateOrder();
     }
     async clickTableGuests() {
         this.pos.setCustomerCount();

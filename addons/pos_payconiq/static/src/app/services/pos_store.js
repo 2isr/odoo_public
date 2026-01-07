@@ -17,13 +17,13 @@ patch(PosStore.prototype, {
         if (!paymentLine) {
             return;
         }
+        const order = paymentLine.pos_order_id;
 
         // refresh payment line to get the latest data
         await this.data.read("pos.payment", [paymentLine.id]);
 
-        if (paymentLine.pos_order_id !== this.getOrder()) {
+        if (order !== this.getOrder()) {
             if (payconiq_status === "SUCCEEDED") {
-                const order = paymentLine.pos_order_id;
                 const orderName =
                     order.floating_order_name || order.tracking_number || order.pos_reference;
                 const message = order.toBeValidate()
@@ -41,7 +41,7 @@ patch(PosStore.prototype, {
 
         if (payconiq_status === "SUCCEEDED") {
             closeQrCode();
-            // await this.autoValidateOrder(paymentLine.pos_order_id, false);
+            await this.autoValidateOrder({ order });
         } else if (
             ["AUTHORIZATION_FAILED", "FAILED", "EXPIRED", "CANCELLED"].includes(payconiq_status)
         ) {
