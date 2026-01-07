@@ -168,7 +168,7 @@
                         <button class="oe_stat_button"
                                 name="action_bill_matching"
                                 type="object"
-                                groups="account.group_account_invoice"
+                                groups="account.group_account_invoice,purchase.group_purchase_manager"
                                 icon="fa-bullseye"
                                 invisible="not partner_id or state != 'purchase' or not partner_bill_count or invoice_status == 'invoiced'">
                             <div class="o_field_statinfo">
