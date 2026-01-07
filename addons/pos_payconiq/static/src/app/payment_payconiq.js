@@ -1,7 +1,7 @@
 import { _t } from "@web/core/l10n/translation";
 import { PaymentInterface } from "@point_of_sale/app/utils/payment/payment_interface";
 import { registry } from "@web/core/registry";
-import { AlertDialog, ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 export class PaymentPayconiq extends PaymentInterface {
     setup() {
@@ -62,15 +62,6 @@ export class PaymentPayconiq extends PaymentInterface {
                 });
             });
 
-        const onCancelFailed = (msg) => {
-            this.dialog.add(AlertDialog, {
-                title: _t("Failed to cancel payment."),
-                body:
-                    msg ||
-                    _t("Something went wrong while cancelling the payment. Please try again."),
-            });
-        };
-
         // Payment already initiated
         if (line.payment_status === "identified") {
             return await askForceCancel();
@@ -87,10 +78,9 @@ export class PaymentPayconiq extends PaymentInterface {
         } catch (error) {
             const message = error.data?.message || "";
             // Asking if force cancel if PAYMENT_NOT_PENDING
-            if (message.includes("PAYMENT_NOT_PENDING")) {
+            if (message.includes("ERR: 422")) {
                 return await askForceCancel();
             }
-            onCancelFailed(message);
         }
         return true;
     }

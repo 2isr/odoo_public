@@ -2644,18 +2644,23 @@ export class PosStore extends WithLazyGetterTrap {
     }
 
     displayQrCode(paymentline) {
-        this.qrCodeCloser = this.dialog.add(QRPopup, {
+        if (!paymentline.qr_code) {
+            return;
+        }
+        const closer = this.dialog.add(QRPopup, {
             qrCode: paymentline.qr_code,
             amount: this.env.utils.formatCurrency(paymentline.amount),
             close: () => {},
             cancelLabel: _t("Close"),
         });
+
+        this.qrCode = { paymentline, closer };
     }
 
     closeQrCode() {
-        if (this.qrCodeCloser) {
-            this.qrCodeCloser();
-            this.qrCodeCloser = null;
+        if (this.qrCode?.closer) {
+            this.qrCode.closer();
+            this.qrCode = null;
         }
     }
 

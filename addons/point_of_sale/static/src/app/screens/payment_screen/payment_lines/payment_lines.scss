@@ -1,5 +1,6 @@
 .paymentlines {
     .paymentline_status {
+        border: $border-width solid $border-color;
         background: $gray-200;
 
         opacity: 0;
