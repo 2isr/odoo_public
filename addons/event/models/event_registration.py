@@ -39,7 +39,7 @@ class EventRegistration(models.Model):
     @api.model
     def _default_remaining_entries(self):
         if def_event_id := self.env.context.get('default_event_id'):
-            return (self.env['event.event'].browse(def_event_id).event_ticket_ids[0].entry_limit if self.env['event.event'].browse(def_event_id).event_ticket_ids else 1)
+            return (self.env['event.event'].browse(def_event_id).event_ticket_ids[0].entry_limit if self.env['event.event'].browse(def_event_id).event_ticket_ids else 0)
         elif self.event_ticket_id:
             return self.event_ticket_id.entry_limit
         elif self.remaining_entries == 0:
@@ -317,6 +317,8 @@ class EventRegistration(models.Model):
 
         if vals.get('remaining_entries', 1) < 0:
             vals.update({'remaining_entries': 0})
+        elif vals.get('remaining_entries', 1) > 0 and self.state == 'done':
+            vals.update({'state': 'open'})
 
         ret = super().write(vals)
         if confirming:
@@ -519,5 +521,6 @@ class EventRegistration(models.Model):
             'badge_format': self.event_id.badge_format,
             'date_closed_formatted': format_date(env=self.env, value=self.date_closed, date_format='short') if self.date_closed else False,
             'is_date_closed_today': is_date_closed_today,
-            'remaining_entries': self.remaining_entries,
+            'remaining_entries': max(0, self.remaining_entries - 1),
+            'ticket_entry_limit': self.ticket_entry_limit,
         }
