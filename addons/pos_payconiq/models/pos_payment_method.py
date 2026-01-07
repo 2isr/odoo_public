@@ -154,7 +154,7 @@ class PosPaymentMethod(models.Model):
         """
         Construct the callback URL for Payconiq to send payment status updates.
         """
-        url = f"https://equal-lizard-newly.ngrok-free.app/webhook/payconiq"
+        url = f"{self.get_base_url()}/webhook/payconiq"
         if self.payconiq_test_mode:
             url += "?mode=test"
         return url
