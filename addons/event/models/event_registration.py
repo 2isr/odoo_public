@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import logging
 import os
-from datetime import UTC
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from odoo import _, api, fields, models, SUPERUSER_ID
@@ -31,6 +31,20 @@ class EventRegistration(models.Model):
          """
         return str(int.from_bytes(os.urandom(8), 'little'))
 
+    @api.model
+    def _default_event_ticket_id(self):
+        if def_event_id := self.env.context.get('default_event_id'):
+            return self.env['event.event'].browse(def_event_id).event_ticket_ids[0].id if self.env['event.event'].browse(def_event_id).event_ticket_ids else False
+
+    @api.model
+    def _default_remaining_entries(self):
+        if def_event_id := self.env.context.get('default_event_id'):
+            return (self.env['event.event'].browse(def_event_id).event_ticket_ids[0].entry_limit if self.env['event.event'].browse(def_event_id).event_ticket_ids else 0)
+        elif self.event_ticket_id:
+            return self.event_ticket_id.entry_limit
+        elif self.remaining_entries == 0:
+            return 1
+
     # event
     event_id = fields.Many2one(
         'event.event', string='Event', required=True, tracking=True, index=True)
@@ -39,7 +53,7 @@ class EventRegistration(models.Model):
         "event.slot", string="Slot", ondelete='restrict', tracking=True, index="btree_not_null",
         domain="[('event_id', '=', event_id)]")
     event_ticket_id = fields.Many2one(
-        'event.event.ticket', string='Ticket Type', ondelete='restrict', tracking=True, index='btree_not_null')
+        'event.event.ticket', string='Ticket Type', ondelete='restrict', tracking=True, index='btree_not_null', default=lambda self: self._default_event_ticket_id())
     active = fields.Boolean(default=True)
     barcode = fields.Char(string='Barcode', default=lambda self: self._get_random_barcode(), readonly=True, copy=False)
     # utm informations
@@ -78,6 +92,10 @@ class EventRegistration(models.Model):
              'Registered: registrations considered taken by a client\n'
              'Attended: registrations for which the attendee attended the event\n'
              'Cancelled: registrations cancelled manually')
+    remaining_entries = fields.Integer(string="Remaining Entries", default=lambda self: self._default_remaining_entries(), tracking=True)
+    ticket_entry_limit = fields.Integer(string="Initial Entry Limit", related="event_ticket_id.entry_limit", store=False, tracking=True)
+    attendances_ids = fields.One2many('event.registration.attendance', 'registration_id', string='Attendances', tracking=True)
+    attendance_last_lines_amount = fields.Integer(string="Attendance lines amount", default=0)
     # questions
     registration_answer_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Answers')
     registration_answer_choice_ids = fields.One2many('event.registration.answer', 'registration_id', string='Attendee Selection Answers',
@@ -233,6 +251,14 @@ class EventRegistration(models.Model):
             country = self.partner_id.country_id or self.event_id.country_id or self.env.company.country_id
             self.phone = self._phone_format(fname='phone', country=country) or self.phone
 
+    @api.onchange('attendances_ids')
+    def _onchange_attendance_ids(self):
+        for record in self:
+            record.write({
+                'remaining_entries': record.remaining_entries - (len(record.attendances_ids) - record.attendance_last_lines_amount),
+                'attendance_last_lines_amount': len(record.attendances_ids),
+            })
+
     @api.model
     def register_attendee(self, barcode, event_id):
         attendee = self.search([('barcode', '=', barcode)], limit=1)
@@ -249,8 +275,8 @@ class EventRegistration(models.Model):
             if event_id and attendee.event_id.id != event_id:
                 status = 'need_manual_confirmation'
             else:
-                attendee.action_set_done()
                 status = 'confirmed_registration'
+                attendee.action_attend_event()
         else:
             status = 'already_registered'
         res.update({'status': status})
@@ -266,6 +292,8 @@ class EventRegistration(models.Model):
         all_partner_ids = set(values['partner_id'] for values in vals_list if values.get('partner_id'))
         all_event_ids = set(values['event_id'] for values in vals_list if values.get('event_id'))
         for values in vals_list:
+            if values.get('remaining_entries', 1) < 0:
+                values.update({'remaining_entries': 0})
             if not values.get('phone'):
                 continue
 
@@ -286,6 +314,12 @@ class EventRegistration(models.Model):
         confirming = vals.get('state') in {'open', 'done'}
         to_confirm = (self.filtered(lambda registration: registration.state in {'draft', 'cancel'})
                       if confirming else None)
+
+        if vals.get('remaining_entries', 1) < 0:
+            vals.update({'remaining_entries': 0})
+        elif vals.get('remaining_entries', 1) > 0 and self.state == 'done':
+            vals.update({'state': 'open'})
+
         ret = super().write(vals)
         if confirming:
             to_confirm._update_mail_schedulers()
@@ -311,6 +345,27 @@ class EventRegistration(models.Model):
 
     def action_confirm(self):
         self.write({'state': 'open'})
+
+    def cancel_last_attendance(self):
+        for record in self:
+            changes = {'attendances_ids': [(2, self.attendances_ids[-1].id)], 'attendance_last_lines_amount': self.attendance_last_lines_amount - 1}
+            if record.ticket_entry_limit:
+                changes['remaining_entries'] = self.remaining_entries + 1
+            record.write(changes)
+
+    def action_attend_event(self):
+        for record in self:
+            self.env['event.registration.attendance'].create({
+                'registration_id': record.id,
+                'attendance_date': datetime.today(),
+            })
+            record.attendance_last_lines_amount = len(record.attendances_ids)
+            if record.ticket_entry_limit:
+                record.remaining_entries -= 1 if record.remaining_entries > 0 else 0
+                if record.remaining_entries < 1:
+                    record.action_set_done()
+            else:
+                record.action_set_done()
 
     def action_set_done(self):
         """ Close Registration """
@@ -466,4 +521,6 @@ class EventRegistration(models.Model):
             'badge_format': self.event_id.badge_format,
             'date_closed_formatted': format_date(env=self.env, value=self.date_closed, date_format='short') if self.date_closed else False,
             'is_date_closed_today': is_date_closed_today,
+            'remaining_entries': max(0, self.remaining_entries - 1),
+            'ticket_entry_limit': self.ticket_entry_limit,
         }
