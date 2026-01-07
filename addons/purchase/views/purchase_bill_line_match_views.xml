@@ -10,7 +10,8 @@
                   editable="bottom" edit="1"
                   type="object">
                 <header>
-                    <button name="action_match_lines" type="object" string="Match" groups="account.group_account_invoice" class="btn btn-primary"/>
+                    <button name="action_match_lines" type="object" string="Match" class="btn btn-primary"
+                            groups="account.group_account_invoice,purchase.group_purchase_manager"/>
                     <button name="action_add_to_po" type="object" string="Add to PO" groups="purchase.group_purchase_user"/>
                 </header>
                 <field name="partner_id" string="Vendor" optional="hidden"/>
