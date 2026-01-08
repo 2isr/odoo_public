@@ -289,6 +289,7 @@ export class Store extends BaseStore {
         const channel = await this.createGroupChat({
             default_display_mode: "video_full_screen",
             partners_to: [this.self.id],
+            is_meeting_channel: true,
         });
         await this.chatHub.initPromise;
         channel.chatWindow?.update({ autofocus: 0 });

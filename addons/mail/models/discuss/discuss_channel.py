@@ -76,6 +76,7 @@ class DiscussChannel(models.Model):
         string='Channel Type', required=True, default='channel', readonly=True, help="Chat is private and unique between 2 persons. Group is private among invited persons. Channel can be freely joined (depending on its configuration).")
     is_editable = fields.Boolean('Is Editable', compute='_compute_is_editable')
     default_display_mode = fields.Selection(string="Default Display Mode", selection=[('video_full_screen', "Full screen video")], help="Determines how the channel will be displayed by default when opening it from its invitation link. No value means display text (no voice/video).")
+    is_meeting_channel = fields.Boolean(default=False, help="Whether the channel is created from the meeting flow.")
     description = fields.Text('Description')
     image_128 = fields.Image("Image", max_width=128, max_height=128)
     avatar_128 = fields.Image("Avatar", max_width=128, max_height=128, compute='_compute_avatar_128')
@@ -514,7 +515,7 @@ class DiscussChannel(models.Model):
         res[None].attr("avatar_cache_key", predicate=is_channel_or_group)
         # sudo: discuss.category - guests can read categories of accessible channels
         res[None].one("discuss_category_id", ["name", "sequence"], sudo=True)
-        res[None].extend(["channel_type", "create_uid", "default_display_mode"])
+        res[None].extend(["channel_type", "create_uid", "default_display_mode", "is_meeting_channel"])
         res[None].attr("description", predicate=is_channel_or_group)
         res[None].many("group_ids", [], predicate=is_channel)
         res[None].one("group_public_id", ["full_name"], predicate=is_channel)
@@ -1207,6 +1208,7 @@ class DiscussChannel(models.Model):
         # sudo: discuss.category - guests can read categories of accessible channels
         res.one("discuss_category_id", ["name", "sequence"], sudo=True)
         res.attr("channel_type")
+        res.attr("create_date", predicate=lambda channel: channel.is_meeting_channel)
         res.attr("create_uid")
         res.many(
             "channel_member_ids",
@@ -1216,6 +1218,7 @@ class DiscussChannel(models.Model):
             predicate=lambda channel: channel in channels_with_all_members,
         )
         res.attr("default_display_mode")
+        res.attr("is_meeting_channel", predicate=lambda channel: channel.is_meeting_channel)
         res.attr("description", predicate=is_channel_or_group)
         res.one("from_message_id", "_store_message_fields", predicate=is_channel_or_group)
         # sudo: we are reading only the ids (comodel is inaccessible)
@@ -1445,12 +1448,13 @@ class DiscussChannel(models.Model):
         return new_channel
 
     @api.model
-    def _create_group(self, partners_to, default_display_mode=False, name=''):
+    def _create_group(self, partners_to, default_display_mode=False, name='', is_meeting_channel=False):
         """ Creates a group channel.
 
             :param partners_to : list of res.partner ids to add to the conversation
             :param str default_display_mode: how the channel will be displayed by default
             :param str name: group name. default name is computed client side from the list of members if no name is set
+            :param bool is_meeting_channel: whether the channel is created from the meeting flow
             :returns: channel_info of the created channel
             :rtype: dict
         """
@@ -1469,6 +1473,7 @@ class DiscussChannel(models.Model):
                     for partner_id in partners_to
                 ],
                 "channel_type": "group",
+                "is_meeting_channel": is_meeting_channel,
                 "default_display_mode": default_display_mode,
                 "name": name,
             }

@@ -274,6 +274,29 @@ async function channel_call_leave(request) {
     }
     this.env["discuss.channel.rtc.session"].unlink(Array.from(rtcSessions).map(({ id }) => id));
     BusBus._sendmany(notifications);
+    const [channel] = DiscussChannel.search_read([["id", "=", channel_id]]);
+    if (channel?.is_meeting_channel) {
+        let channelIds = [channel_id];
+        let toExpand = [channel_id];
+        while (toExpand.length) {
+            const children = DiscussChannel.search_read([["parent_channel_id", "in", toExpand]]).map(
+                ({ id }) => id
+            );
+            const newChildren = children.filter((id) => !channelIds.includes(id));
+            if (!newChildren.length) {
+                break;
+            }
+            channelIds = channelIds.concat(newChildren);
+            toExpand = newChildren;
+        }
+        const membersToUnpin = DiscussChannelMember.search([
+            ["channel_id", "in", channelIds],
+            ["is_self", "=", true],
+        ]);
+        if (membersToUnpin.length) {
+            DiscussChannelMember._channel_pin(membersToUnpin, false);
+        }
+    }
 }
 
 registerRoute("/discuss/channel/members", discuss_channel_members);
@@ -1143,7 +1166,8 @@ function _process_request_for_all(store, name, params, context = {}) {
         const channelId = DiscussChannel._create_group(
             params.partners_to,
             params.default_display_mode,
-            params.name
+            params.name,
+            params.is_meeting_channel
         );
         store.resolve_data_request({ channel: mailDataHelpers.Store.one(channelId) });
     }
