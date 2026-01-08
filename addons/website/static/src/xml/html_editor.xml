@@ -49,6 +49,16 @@
     <xpath expr="//a[hasclass('o_we_url_link')]" position="attributes">
         <attribute name="t-on-click">onClickForcePreviewMode</attribute>
     </xpath>
+    <xpath expr="//a[hasclass('o_we_remove_link')]" position="after">
+        <t t-if="showGearIcon">
+            <button class="btn btn-sm btn-secondary"
+                    title="Advanced mode"
+                    t-att-disabled="!state.url"
+                    t-on-click="toggleAdvancedOptions">
+                <i class="fa fa-gear"/>
+            </button>
+        </t>
+    </xpath>
 </t>
 
 </templates>
