@@ -1,4 +1,5 @@
 import { addBuilderOption, setupHTMLBuilder } from "@html_builder/../tests/helpers";
+import { refreshSublevelLines } from "@html_builder/core/building_blocks/builder_row";
 import { BaseOptionComponent } from "@html_builder/core/utils";
 import { describe, expect, test } from "@odoo/hoot";
 import {
@@ -78,6 +79,58 @@ test("hide empty row and display row with content", async () => {
 
     await contains("[data-class-action='my-custom-class']").click();
     expect(queryAllTexts(selectorRowLabel)).toEqual(["Row 1", "Row 3"]);
+});
+
+test("reconnects lines across mixed levels", async () => {
+    addBuilderOption(
+        class extends BaseOptionComponent {
+            static selector = ".test-options-target";
+            static template = xml`
+                <div class="options-container">
+                    <BuilderRow label="'root-1'">root-1</BuilderRow>
+                    <BuilderRow label="'l1-1'" level="1">l1-1</BuilderRow>
+                    <BuilderRow label="'l2-1'" level="2">l2-1</BuilderRow>
+                    <BuilderRow label="'l1-2'" level="1">l1-2</BuilderRow>
+                    <BuilderRow label="'root-2'">root-2</BuilderRow>
+                    <BuilderRow label="'l1-3'" level="1">l1-3</BuilderRow>
+                    <BuilderRow label="'l2-2'" level="2">l2-2</BuilderRow>
+                    <BuilderRow label="'l2-3'" level="2">l2-3</BuilderRow>
+                    <BuilderRow label="'l3-1'" level="3">l3-1</BuilderRow>
+                    <BuilderRow label="'l3-2'" level="3">l3-2</BuilderRow>
+                    <BuilderRow label="'l2-4'" level="2">l2-4</BuilderRow>
+                    <BuilderRow label="'l1-4'" level="1">l1-4</BuilderRow>
+                </div>`;
+        }
+    );
+
+    await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
+    await contains(":iframe .test-options-target").click();
+    await waitFor(".options-container .hb-row-label");
+
+    const labels = [...document.querySelectorAll(".options-container .hb-row-label")];
+    const rows = [...document.querySelectorAll(".options-container .hb-row")];
+    const rects = [
+        { top: 0, bottom: 40 },
+        { top: 40, bottom: 80 },
+        { top: 80, bottom: 120 },
+        { top: 120, bottom: 160 },
+        { top: 160, bottom: 200 },
+        { top: 200, bottom: 240 },
+        { top: 240, bottom: 280 },
+        { top: 280, bottom: 320 },
+        { top: 320, bottom: 360 },
+        { top: 360, bottom: 400 },
+        { top: 400, bottom: 440 },
+        { top: 440, bottom: 480 },
+    ];
+    labels.forEach((label, index) => {
+        label.getBoundingClientRect = () => rects[index];
+    });
+    refreshSublevelLines(rows[10]);
+    await animationFrame();
+
+    const offsets = labels.map((label) => label.style.getPropertyValue("--o-hb-row-sublevel-top"));
+    expect(offsets).toEqual(["", "", "", "-40px", "", "", "", "", "", "", "-80px", "-200px"]);
 });
 
 /* ================= Collapse template ================= */
