@@ -131,6 +131,18 @@ class HrLeaveType(models.Model):
         'The maximum excess amount should be greater than 0. If you want to set 0, disable the negative cap instead.'
     )
 
+    def write(self, vals):
+        if vals.get('requires_allocation') is False:
+            vals['allocation_validation_type'] = 'no_validation'
+        return super().write(vals)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('requires_allocation') is False:
+                vals['allocation_validation_type'] = 'no_validation'
+        return super().create(vals_list)
+
     @api.model
     def _search_valid(self, operator, value):
         """ Returns leave_type ids for which a valid allocation exists
