@@ -78,6 +78,11 @@
             text-decoration: line-through;
         }
     }
+
+    #mark_activity_done_checkbox {
+        border-color: var(--o-border-color);
+        border-radius: 50%;
+    }
 }
 
 .btn:hover .o_calendar_check {
