@@ -48,7 +48,7 @@ const threadPatch = {
                 this.setScroll(scrollTop);
             }
             thread.scrollUnread = false;
-            if (this.isAtBottom && !thread.markedAsUnread && thread.isFocused) {
+            if (this.isAtBottom && !thread.channel.markedAsUnread && thread.isFocused) {
                 thread.markAsRead();
             }
         } else {

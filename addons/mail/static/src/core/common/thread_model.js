@@ -677,7 +677,11 @@ export class Thread extends Record {
     }
 
     /** @param {import("models").Message} message */
-    onNewSelfMessage(message) {}
+    onNewSelfMessage(message) {
+        if (this.channel) {
+            this.channel.onNewSelfMessage(message);
+        }
+    }
 
     /**
      * @param {Object} [options]
