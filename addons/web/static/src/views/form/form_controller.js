@@ -300,9 +300,9 @@ export class FormController extends Component {
                 let resIds = this.model.root.resIds;
                 if (this.offlineStatus.offline) {
                     const actionId = this.env.config.actionId;
-                    const visitedResIds = this.offline.visited[actionId]?.views.form || {};
+                    const visitedResIds = this.offline.visited[actionId]?.views.form || [];
                     resIds = resIds.filter(
-                        (resId) => resId in visitedResIds || resId === this.model.root.resId
+                        (resId) => visitedResIds.includes(resId) || resId === this.model.root.resId
                     );
                 }
                 return {
