@@ -584,6 +584,7 @@ class AccountAccount(models.Model):
         self.opening_debit = 0
         self.opening_credit = 0
         self.opening_balance = 0
+        self.env.cr.flush()
         opening_move = self.env.company.account_opening_move_id
         if not self.ids or not opening_move:
             return
@@ -1171,6 +1172,19 @@ class AccountAccount(models.Model):
             'res_model': 'account.tax',
             'views': [[False, 'list'], [False, 'form']],
             'domain': [('id', 'in', related_taxes_ids)],
+        }
+
+    def action_validate_opening_move(self):
+        opening_move = self.env.company.account_opening_move_id
+        if not opening_move:
+            raise UserError(_("Shouldn't you change some values before posting?"))
+        opening_move.action_post()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Chart of Accounts'),
+            'res_model': 'account.account',
+            'view_mode': 'list',
+            'context': {'no_breadcrumbs': True},
         }
 
     @api.model
