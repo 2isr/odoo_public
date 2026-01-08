@@ -361,7 +361,7 @@ class PosOrder(models.Model):
         help="List of account moves created when this POS order was reversed and invoiced after session close."
     )
     source = fields.Selection(string="Origin", selection=[('pos', 'Point of Sale')], default='pos')
-    prep_order_group_id = fields.Many2one('pos.prep.order.group', string='Preparation Order Group')
+    prep_order_group_id = fields.Many2one('pos.prep.order.group', string='Preparation Order Group', index='btree_not_null')
     _unique_uuid = models.Constraint('unique (uuid)', 'An order with this uuid already exists')
 
     def get_last_order_change_date(self):
