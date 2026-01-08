@@ -706,17 +706,20 @@ class PurchaseOrder(models.Model):
             'price': price,
             'currency_id': currency.id,
             'discount': line.discount,
-            'delay': 0,
+            'delay': (line.date_planned.date() - datetime.today().date()).days,
+            'product_id': line.product_id.id,
         }
 
     def _add_supplier_to_product(self):
         # Add the partner in the supplier list of the product if the supplier is not registered for
         # this product. We limit to 10 the number of suppliers for a product to avoid the mess that
         # could be caused for some generic products ("Miscellaneous").
+        vals_by_template = {}
         for line in self.order_line:
             # Do not add a contact as a supplier
             partner = self.partner_id if not self.partner_id.parent_id else self.partner_id.parent_id
-            already_seller = (partner | self.partner_id) & line.product_id.seller_ids.mapped('partner_id')
+            already_seller = line.product_id.seller_ids.filtered(
+                lambda s: s.partner_id in (partner | self.partner_id) and s.product_id and s.product_id == line.product_id)
             if line.product_id and not already_seller and len(line.product_id.seller_ids) <= 10:
                 price = line.price_unit
                 # Compute the price for the template's UoM, because the supplier's UoM is related to that UoM.
@@ -730,12 +733,22 @@ class PurchaseOrder(models.Model):
                 if line.selected_seller_id:
                     supplierinfo['product_name'] = line.selected_seller_id.product_name
                     supplierinfo['product_code'] = line.selected_seller_id.product_code
-                    supplierinfo['product_uom_id'] = line.product_uom.id
-                vals = {
-                    'seller_ids': [(0, 0, supplierinfo)],
-                }
+                    supplierinfo['product_uom_id'] = line.product_uom_id.id
+                vals = vals_by_template.get(line.product_id.product_tmpl_id)
                 # supplier info should be added regardless of the user access rights
-                line.product_id.product_tmpl_id.sudo().write(vals)
+                if not vals:
+                    vals_by_template[line.product_id.product_tmpl_id] = {'seller_ids': [supplierinfo]}
+                elif len(vals['seller_ids']) == 1 and all(vals['seller_ids'][0].get(k) == supplierinfo.get(k) for k in ('price', 'delay', 'product_uom_id')):
+                    vals['seller_ids'][0].pop('product_id', None)
+                else:
+                    vals['seller_ids'].append(supplierinfo)
+        for template_id, vals in vals_by_template.items():
+            template_id.sudo().write({
+                'seller_ids': [
+                    (0, 0, seller)
+                    for seller in vals['seller_ids']
+                ],
+            })
 
     def action_bill_matching(self):
         self.ensure_one()
