@@ -129,7 +129,7 @@ export const WebsiteRoot = publicRootData.PublicRoot.extend({
                     return;
                 }
                 await loadJS(
-                    `https://maps.googleapis.com/maps/api/js?v=3.exp&libraries=places&loading=async&callback=odoo_gmap_api_post_load&key=${encodeURIComponent(
+                    `https://maps.googleapis.com/maps/api/js?v=weekly&libraries=places&loading=async&callback=odoo_gmap_api_post_load&key=${encodeURIComponent(
                         key
                     )}`
                 );
