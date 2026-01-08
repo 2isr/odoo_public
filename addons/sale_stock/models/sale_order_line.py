@@ -21,7 +21,7 @@ class SaleOrderLine(models.Model):
     qty_to_deliver = fields.Float(compute='_compute_qty_to_deliver', digits='Product Unit')
     is_mto = fields.Boolean(compute='_compute_is_mto')
     display_qty_widget = fields.Boolean(compute='_compute_qty_to_deliver')
-    customer_lead = fields.Float(
+    customer_lead = fields.Integer(
         compute='_compute_customer_lead', store=True, readonly=False, precompute=True,
         inverse='_inverse_customer_lead')
 
@@ -268,7 +268,7 @@ class SaleOrderLine(models.Model):
         for line in self:
             if line.state == 'sale' and not line.order_id.commitment_date:
                 # Propagate deadline on related stock move
-                line.move_ids.date_deadline = line.order_id.date_order + timedelta(days=line.customer_lead or 0.0)
+                line.move_ids.date_deadline = line.order_id.date_order + timedelta(days=line.customer_lead or 0)
 
     def _prepare_procurement_values(self):
         """ Prepare specific key for moves or other components that will be created from a stock rule

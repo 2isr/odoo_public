@@ -67,7 +67,7 @@ class TestSaleMrpProcurement(TransactionCase):
             line.product_id = product_template_slidermobile0.product_variant_ids
             line.price_unit = 200
             line.product_uom_qty = 500.0
-            line.customer_lead = 7.0
+            line.customer_lead = 7
         sale_order_so0 = so_form.save()
 
         # I confirm the sale order
