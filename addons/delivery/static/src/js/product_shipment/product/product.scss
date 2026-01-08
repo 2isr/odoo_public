@@ -1,0 +1,23 @@
+.o_delivery_product_shipment_img {
+    width: 40px;
+    max-height: 240px;
+
+    @include media-breakpoint-up(md) {
+        width: 120px;
+    }
+}
+
+.o_delivery_product_shipment_qty {
+    width: 80px;
+    border: none;
+    border-bottom: 1px solid #d8dadd;
+    background-color: transparent;
+}
+
+.product_name_description {
+    max-width: 8rem;
+}
+
+.o_product_shipment {
+    border-bottom: 1px solid #d8dadd;
+}

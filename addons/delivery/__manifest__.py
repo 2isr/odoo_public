@@ -12,6 +12,7 @@ The system is able to add and compute the shipping line.
     'depends': ['sale', 'payment_custom'],
     'data': [
         'data/delivery_data.xml',
+        'data/mail_template_data.xml',
         'data/payment_method_data.xml',
         'data/payment_provider_data.xml',  # Depends on `payment_method_cash_on_delivery`.
 
@@ -34,8 +35,12 @@ The system is able to add and compute the shipping line.
     ],
     'demo': ['data/delivery_demo.xml'],
     'assets': {
+        'web.assets_backend': [
+            'delivery/static/src/js/**/*',
+        ],
         'web.assets_frontend': [
-            'delivery/static/src/**/*',
+            'delivery/static/src/img/**/*',
+            'delivery/static/src/interactions/**/*',
         ],
     },
     'post_init_hook': 'post_init_hook',

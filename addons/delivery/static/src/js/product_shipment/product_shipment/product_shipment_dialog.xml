@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="delivery.ProductShipmentDialog">
+        <Dialog size="props.size" title="title" contentClass="'o_delivery_product_shipment_dialog'">
+            <ProductList products="this.state.products"/>
+
+            <div class="o_product_shipment_carrier row align-items-start pt-3">
+                <div class="grid col-lg-6">
+                    <div class="text-break text-900">
+                        <label class="shipment_label">Carrier:</label>
+                    </div>
+                    <div class="mb-3 mb-sm-0">
+                        <select
+                            name="delivery_product_shipment_carrier"
+                            class="o_delivery_product_shipment_carrier"
+                            t-on-change="ev => this.setCarrier(ev)"
+                        >
+                            <option
+                                t-foreach="this.state.carriers"
+                                t-as="carrier"
+                                t-key="carrier.id"
+                                t-att-value="carrier.id"
+                                t-att-selected="carrier.id === this.state.selected_carrier_id"
+                                t-out="carrier.name"
+                            />
+                        </select>
+                    </div>
+                    <div class="text-break text-900">
+                        <label class="shipment_label">Tracking Number:</label>
+                    </div>
+                    <div class="mb-3 mb-sm-0">
+                        <input
+                            class="o_delivery_product_shipment_carrier"
+                            type="text"
+                            t-att-value="this.tracking_number"
+                            t-on-keyup="ev => this.setTrackingNumber(ev)"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <t t-set-slot="footer">
+                <button
+                    name="delivery_product_shipment_confirm_button"
+                    class="btn btn-primary order-2 order-md-1"
+                    t-on-click="onConfirm"
+                >
+                    Confirm Shipment
+                </button>
+                <button
+                    name="delivery_product_shipment_cancel_button"
+                    class="btn btn-secondary order-2 order-md-1"
+                    t-on-click="onDiscard"
+                >
+                    Discard
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
