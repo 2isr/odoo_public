@@ -502,44 +502,55 @@
                                 </section>
                             </div>
                             <div t-else="" class="text-center text-muted mt128 mb256">
-                                <t t-if="not search">
-                                    <div class="mt-5 mb-3"><t t-call="website.empty_search_svg"/></div>
-                                    <h3
-                                        class="mt8"
-                                        style="text-align: center;"
-                                    >
-                                        No product defined
-                                    </h3>
-                                    <p
-                                        t-if="category"
-                                        style="text-align: center;"
-                                    >
-                                        No product defined in this category.
-                                    </p>
-                                </t>
-                                <t t-else="">
-                                    <div class="mt-5 mb-3"><t t-call="website.empty_search_svg"/></div>
-                                    <h3 class="mt8" style="text-align: center;">No results</h3>
-                                    <p style="text-align: center;">
-                                        No results for "<strong t-out='search'/>"<t t-if="category"> in category "<strong t-out="category.display_name"/>"</t>.
-                                    </p>
-                                    <p style="text-align: center;">
-                                        <a
-                                            t-if="category"
-                                            t-att-href="keep(shop_path, search=search)"
-                                            t-attf-title="Search {{search}} globally"
-                                            class="d-block pb-5"
+                                <t groups="base.group_public">
+                                    <t t-if="not search">
+                                        <div class="mt-5 mb-3"><t t-call="website.empty_search_svg"/></div>
+                                        <h3
+                                            class="mt8"
+                                            style="text-align: center;"
                                         >
-                                            Search globally
-                                        </a>
-                                    </p>
+                                            No product defined
+                                        </h3>
+                                        <p
+                                            t-if="category"
+                                            style="text-align: center;"
+                                        >
+                                            No product defined in this category.
+                                        </p>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="mt-5 mb-3"><t t-call="website.empty_search_svg"/></div>
+                                        <h3 class="mt8" style="text-align: center;">No results</h3>
+                                        <p style="text-align: center;">
+                                            No results for "<strong t-out='search'/>"<t t-if="category"> in category "<strong t-out="category.display_name"/>"</t>.
+                                        </p>
+                                        <p style="text-align: center;">
+                                            <a
+                                                t-if="category"
+                                                t-att-href="keep(shop_path, search=search)"
+                                                t-attf-title="Search {{search}} globally"
+                                                class="d-block pb-5"
+                                            >
+                                                Search globally
+                                            </a>
+                                        </p>
+                                    </t>
                                 </t>
                                 <div
                                     t-ignore="true"
                                     groups="sales_team.group_sale_manager"
-                                    class="alert alert-info d-inline-block mx-auto text-center"
+                                    class="d-inline-block mx-auto text-center"
                                 >
-                                    Click <i>'New'</i> in the top-right corner to create your first product.
+                                    <h2> Start creating products </h2>
+                                    <p>
+                                        Click 
+                                        <span class="o-dropdown-caret o-website-btn-custo-secondary btn rounded-0 border-0 px-3 o-dropdown-toggle-custo o-dropdown dropdown-toggle dropdown d-inline-flex align-items-center" 
+                                            style="pointer-events: none; cursor: default; vertical-align: middle;" 
+                                            aria-hidden="true">
+                                            New
+                                        </span>
+                                        in the top-right corner to create your first product.
+                                    </p>
                                 </div>
                             </div>
                             <div id="o_wsale_pager" t-attf-class="products_pager d-flex justify-content-center {{opt_wsale_design_grid and 'py-4' or 'py-5 pb-4'}}">
