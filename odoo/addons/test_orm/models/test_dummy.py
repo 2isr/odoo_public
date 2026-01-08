@@ -6,3 +6,4 @@ class TestOrmDummy(models.Model):
     _description = 'Test ORM Dummy'
 
     name = fields.Char()
+    active = fields.Boolean(default=True)
