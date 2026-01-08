@@ -40,6 +40,7 @@ registry.category("web_tour.tours").add("SellingEventInPos", {
             ReceiptScreen.clickNextOrder(),
         ].flat(),
 });
+<<<<<<< ee699a63ed7afb059fc3978395eaabe41a9dd34c
 
 registry.category("web_tour.tours").add("test_selling_multiple_ticket_saved", {
     steps: () =>
@@ -91,3 +92,65 @@ registry.category("web_tour.tours").add("test_orderline_price_remain_same_as_tic
             ReceiptScreen.clickNextOrder(),
         ].flat(),
 });
+||||||| 37bf1703c7478a3010b71cd60bbb43b3295a605b
+=======
+
+registry.category("web_tour.tours").add("test_pos_event_registration_not_mandatory", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+
+            // No customer, all information filled
+            ProductScreen.clickDisplayedProduct("Event regitration not mandatory"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket Basic"),
+            Dialog.confirm(),
+            EventTourUtils.answerGlobalTextQuestion("Name", "Name 1"),
+            EventTourUtils.answerGlobalTextQuestion("Email", "1@test.com"),
+            Dialog.confirm(),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Bank"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.clickNextOrder(),
+
+            // Customer given, all information filled
+            ProductScreen.clickDisplayedProduct("Event regitration not mandatory"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket Basic"),
+            Dialog.confirm(),
+            EventTourUtils.answerGlobalTextQuestion("Name", "Name 2"),
+            EventTourUtils.answerGlobalTextQuestion("Email", "2@test.com"),
+            Dialog.confirm(),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("Event Parter"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Bank"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.clickNextOrder(),
+
+            // Customer given, partial information filled
+            ProductScreen.clickDisplayedProduct("Event regitration not mandatory"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket Basic"),
+            Dialog.confirm(),
+            EventTourUtils.answerGlobalTextQuestion("Name", "Name 3"),
+            Dialog.confirm(),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("Event Parter"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Bank"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.clickNextOrder(),
+
+            // Customer given, partial information filled
+            ProductScreen.clickDisplayedProduct("Event regitration not mandatory"),
+            EventTourUtils.increaseQuantityOfTicket("Ticket Basic"),
+            Dialog.confirm(),
+            Dialog.confirm(),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("Event Parter"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Bank"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.clickNextOrder(),
+        ].flat(),
+});
+>>>>>>> a0186860b25a6a04f5fb1c2c198eb57d8b3957fa
