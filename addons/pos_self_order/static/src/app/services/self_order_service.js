@@ -31,10 +31,7 @@ export class SelfOrder extends Reactive {
         this.ready = this.setup(...args).then(() => this);
     }
 
-    async setup(
-        env,
-        { notification, router, printer, renderer, barcode, bus_service, dialog, pos_data }
-    ) {
+    async setup(env, { notification, router, printer, renderer, bus_service, dialog, pos_data }) {
         // services
         this.notification = notification;
         this.router = router;
@@ -42,7 +39,6 @@ export class SelfOrder extends Reactive {
         this.env = env;
         this.printer = printer;
         this.renderer = renderer;
-        this.barcode = barcode;
         this.bus = bus_service;
         this.dialog = dialog;
 
@@ -122,36 +118,40 @@ export class SelfOrder extends Reactive {
                 }
             });
         }
-        barcode.bus.addEventListener("barcode_scanned", (ev) => {
-            if (!this.ordering) {
-                this.notification.add(_t("We're currently closed"), {
-                    type: "danger",
-                });
-                return;
-            }
-            const product = this.models["product.product"].filter(
-                (p) => p.barcode === ev.detail.barcode
-            )?.[0];
-            if (!product) {
-                this.notification.add(_t("Product not found"), {
-                    type: "danger",
-                });
-                return;
-            }
-            if (!product.self_order_available) {
-                this.notification.add(_t("Product is not available"), {
-                    type: "danger",
-                });
-                return;
-            }
-            const productTemplate = product.product_tmpl_id;
-            if (productTemplate.isConfigurable()) {
-                this.router.navigate("product", { id: productTemplate.id });
-                return;
-            }
-            this.addToCart(productTemplate, 1, "", {}, {});
-            this.router.navigate("cart");
-        });
+    }
+
+    async _barcodeProductAction(code) {
+        if (!this.ordering) {
+            this.notification.add(_t("We're currently closed"), {
+                type: "danger",
+            });
+            return;
+        }
+        if (this.getOrder() == null) {
+            return this.startOrder();
+        }
+        const product = this.models["product.product"].filter(
+            (p) => p.barcode === code.base_code
+        )?.[0];
+        if (!product) {
+            this.notification.add(_t("Product not found"), {
+                type: "danger",
+            });
+            return;
+        }
+        if (!product.self_order_available) {
+            this.notification.add(_t("Product is not available"), {
+                type: "danger",
+            });
+            return;
+        }
+        const productTemplate = product.product_tmpl_id;
+        if (productTemplate.isConfigurable()) {
+            this.router.navigate("product", { id: productTemplate.id });
+            return;
+        }
+        this.addToCart(productTemplate, 1, "", {}, {});
+        this.router.navigate("cart");
     }
 
     get selfService() {
@@ -390,6 +390,14 @@ export class SelfOrder extends Reactive {
             pricelist_id: pricelist,
             preset_id: autoSelectedPresets ? this.config.default_preset_id : false,
         });
+    }
+
+    startOrder() {
+        if (this.hasPresets() && !this.currentOrder.preset_id) {
+            this.router.navigate("location");
+        } else {
+            this.router.navigate("product_list");
+        }
     }
 
     get kioskMode() {
