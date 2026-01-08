@@ -25,12 +25,15 @@ function onlineUI() {
     });
 }
 
+const VISITED_TABLE_NAME = "visited-ui-items";
+const VISITED_TABLE_NAME_DEBUG = "visited-ui-items-debug";
+
 export const offlineService = {
     async start(env) {
         let timeout;
         let observer;
         const offlineDB = new IndexedDB("offline", session.registry_hash);
-        const visitedTable = "visited-ui-items" + (env.debug ? "-debug" : "");
+        const visitedTable = env.debug ? VISITED_TABLE_NAME_DEBUG : VISITED_TABLE_NAME;
         let locked = true;
         let _visited = {};
 
@@ -161,7 +164,7 @@ export const offlineService = {
         );
 
         rpcBus.addEventListener("CLEAR-CACHES", () => {
-            offlineDB.invalidate(visitedTable);
+            offlineDB.invalidate([VISITED_TABLE_NAME, VISITED_TABLE_NAME_DEBUG]);
             _visited = {};
         });
 
