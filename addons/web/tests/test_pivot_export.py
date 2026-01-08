@@ -3,7 +3,6 @@ import json
 from lxml import etree
 from zipfile import ZipFile
 
-from odoo import http
 from odoo.tests.common import tagged, HttpCase
 
 
@@ -31,7 +30,7 @@ class TestPivotExport(HttpCase):
             '/web/pivot/export_xlsx',
             data={
                 'data': json.dumps(jdata),
-                'csrf_token': http.Request.csrf_token(self),
+                'csrf_token': self.csrf_token(),
             },
         )
         response.raise_for_status()
