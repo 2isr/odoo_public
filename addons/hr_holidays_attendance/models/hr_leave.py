@@ -1,11 +1,10 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from collections import defaultdict
-from datetime import timedelta
 
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools import float_round
+from odoo.fields import Domain
 
 
 class HrLeave(models.Model):
@@ -23,6 +22,7 @@ class HrLeave(models.Model):
     def create(self, vals_list):
         res = super().create(vals_list)
         self._check_overtime_deductible(res)
+        res._update_overtime()
         return res
 
     def write(self, vals):
@@ -31,7 +31,17 @@ class HrLeave(models.Model):
         if not any(field for field in fields_to_check if field in vals):
             return res
         self._check_overtime_deductible(self)
+        self._update_overtime()
         return res
+
+    def _update_overtime(self):
+        self.env['hr.attendance'].sudo().search(
+            Domain.OR([
+                ('date', '>=', leave.date_from),
+                ('date', '<=', leave.date_to),
+                ('employee_id', '=', leave.employee_id.id),
+            ] for leave in self)
+        )._update_overtime()
 
     @api.model
     def _get_deductible_employee_overtime(self, employees):
