@@ -34,9 +34,22 @@ export class BackgroundShapeOptionPlugin extends Plugin {
         ),
         content_not_editable_selectors: ".o_we_shape",
         system_node_selectors: ".o_we_shape",
-        normalize_handlers: this.updateBgShapeColors.bind(this),
+        // normalize_handlers: this.updateBgShapeColors.bind(this),
+        on_element_dropped_over_handlers: ({ droppedEl, dragState }) =>
+            this.handleElementMoved(droppedEl, dragState),
+        on_element_dropped_near_handlers: ({ droppedEl, dragState }) =>
+            this.handleElementMoved(droppedEl, dragState),
         on_bg_color_updated_handlers: this.handleBgColorUpdated.bind(this),
-        on_mobile_preview_clicked: () => this.updateBgShapeColors(this.editable),
+        on_element_arrow_moved_handlers: this.handleElementMoved.bind(this),
+        on_shape_flipped_handlers: this.handleShapeFlipped.bind(this),
+        on_removed_handlers: ({ removedEl, originPreviousEl, originNextEl }) =>
+            this.handleElementMoved({
+                movedEl: removedEl,
+                dragState: { originPreviousEl, originNextEl },
+            }),
+        on_snippet_dropped_handlers: ({ snippetEl }) => this.handleBgColorUpdated(snippetEl),
+        on_cloned_handlers: ({ cloneEl }) => this.handleBgColorUpdated(cloneEl),
+        // on_mobile_preview_clicked: () => this.updateBgShapeColors(this.editable),
     };
     static shared = [
         "getShapeStyleUrl",
@@ -86,6 +99,25 @@ export class BackgroundShapeOptionPlugin extends Plugin {
                 this.markShape(bgShapeEl, { selectedColor: true });
             }
         }
+    }
+    handleElementMoved({ movedEl, dragState }) {
+        if (!movedEl.matches("[data-snippet]")) {
+            return;
+        }
+        const { originNextEl, originPreviousEl } = dragState;
+        const neighborShapeEls = this.getNeighborShapeEls(originPreviousEl, originNextEl);
+        for (const neighborShapeEl of neighborShapeEls) {
+            this.updateConnectionShapeColor(neighborShapeEl);
+        }
+        if (movedEl.isConnected) {
+            this.handleBgColorUpdated(movedEl);
+        }
+    }
+    handleShapeFlipped({ editingElement, axis }) {
+        if (!editingElement.matches("[data-snippet]") || axis !== "y") {
+            return;
+        }
+        this.updateConnectionShapeColor(editingElement);
     }
     updateBgShapeColors(rootEl) {
         for (const bgShapeEl of selectElements(rootEl, "[data-oe-shape-data]")) {
@@ -432,8 +464,11 @@ export class BackgroundShapeOptionPlugin extends Plugin {
         ) {
             return;
         }
-        const neighborShapeEls = this.getNeighborShapeEls(editingElement);
-        for (const neighborShapeEl of neighborShapeEls) {
+        const neighborShapeEls = this.getNeighborShapeEls(
+            editingElement["previousElementSibling"],
+            editingElement["nextElementSibling"]
+        );
+        for (const neighborShapeEl of [...neighborShapeEls, editingElement]) {
             this.updateConnectionShapeColor(neighborShapeEl);
         }
     }
@@ -551,9 +586,8 @@ export class BackgroundShapeOptionPlugin extends Plugin {
      * requested.
      * @returns {HTMLElement[]} List of neighboring shape elements.
      */
-    getNeighborShapeEls(editingElement) {
-        const getBgShapedSnippetSiblingEl = (editingElement, elementSibling) => {
-            let siblingEl = editingElement[elementSibling];
+    getNeighborShapeEls(previousEl, nextEl) {
+        const getBgShapedSnippetSiblingEl = (siblingEl, elementSibling) => {
             while (siblingEl) {
                 if (this.isVisibleSnippet(siblingEl)) {
                     return siblingEl.dataset.oeShapeData ? siblingEl : null;
@@ -561,14 +595,12 @@ export class BackgroundShapeOptionPlugin extends Plugin {
                 siblingEl = siblingEl[elementSibling];
             }
         };
-        const aboveShapeSnippetEl = getBgShapedSnippetSiblingEl(
-            editingElement,
-            "previousElementSibling"
-        );
-        const underShapeSnippetEl = getBgShapedSnippetSiblingEl(
-            editingElement,
-            "nextElementSibling"
-        );
+        const aboveShapeSnippetEl = previousEl
+            ? getBgShapedSnippetSiblingEl(previousEl, "previousElementSibling")
+            : undefined;
+        const underShapeSnippetEl = nextEl
+            ? getBgShapedSnippetSiblingEl(nextEl, "nextElementSibling")
+            : undefined;
         return [aboveShapeSnippetEl, underShapeSnippetEl].filter(Boolean);
     }
     /**
@@ -639,6 +671,7 @@ class FlipShapeAction extends BaseAnimationAction {
             flip.add(axis);
             return { flip: [...flip] };
         });
+        this.dispatchTo("on_shape_flipped_handlers", { editingElement, axis });
     }
     clean({ editingElement, params: { mainParam: axis } }) {
         this.applyShape(editingElement, () => {
@@ -646,6 +679,7 @@ class FlipShapeAction extends BaseAnimationAction {
             flip.delete(axis);
             return { flip: [...flip] };
         });
+        this.dispatchTo("on_shape_flipped_handlers", { editingElement, axis });
     }
     isApplied({ editingElement, params: { mainParam: axis } }) {
         // Compat: flip classes are no longer used but may be

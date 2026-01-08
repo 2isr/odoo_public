@@ -245,6 +245,9 @@ export class MovePlugin extends Plugin {
      * @param {String} direction "prev" or "next"
      */
     onMoveClick(direction) {
+        const dragState = {};
+        dragState.originPreviousEl = this.overlayTarget.previousElementSibling;
+        dragState.originNextEl = this.overlayTarget.nextElementSibling;
         const isMobile = this.config.isMobileView(this.overlayTarget);
         let hasMobileOrder = !!this.overlayTarget.style.order;
         const parentEl = this.overlayTarget.parentNode;
@@ -279,6 +282,10 @@ export class MovePlugin extends Plugin {
                 this.overlayTarget
             );
         }
+        this.dispatchTo("on_element_arrow_moved_handlers", {
+            movedEl: this.overlayTarget,
+            dragState,
+        });
 
         // Scroll to the element.
         if (!this.noScroll && !isElementInViewport(this.overlayTarget)) {
