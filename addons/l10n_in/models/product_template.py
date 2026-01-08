@@ -1,5 +1,6 @@
 import re
-from odoo import _, api, models, fields
+from odoo import _, api, fields, models, modules, tools
+from odoo.exceptions import ValidationError
 
 
 class ProductTemplate(models.Model):
@@ -39,3 +40,19 @@ class ProductTemplate(models.Model):
                 )
                 continue
             record.l10n_in_hsn_warning = False
+
+    def write(self, vals):
+        res = super().write(vals)
+        if (
+            not (tools.config.get('test_enable') and modules.module.current_test)
+            and not all(field not in vals for field in ('taxes_id', 'l10n_in_hsn_code'))
+            and any(
+                p.l10n_in_is_gst_registered_enabled
+                and p.taxes_id
+                and not p.l10n_in_hsn_code
+                for p in self
+            )
+        ):
+            raise ValidationError(self.env._("HSN/SAC Code is mandatory for products with GST applicable taxes."))
+
+        return res
