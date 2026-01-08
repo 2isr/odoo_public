@@ -15780,6 +15780,41 @@ test(`float field render with digits attribute on listview`, async () => {
     });
 });
 
+test.tags("desktop");
+test("list with an action id as on_create attrs", async () => {
+    mockService("action", {
+        doAction(action, options) {
+            expect.step(`doAction ${action}`);
+            MockServer.env["res.partner"].create({ name: "new" });
+            options.onClose();
+        },
+    });
+
+    stepAllNetworkCalls();
+
+    await mountView({
+        type: "list",
+        resModel: "res.partner",
+        arch: `
+            <list on_create="some.action">
+                <field name="name"/>
+            </list>`,
+    });
+
+    expect(".o_data_row").toHaveCount(3);
+    await contains(`.o_list_button_add`).click();
+    expect(".o_data_row").toHaveCount(4);
+    expect.verifySteps([
+        "/web/webclient/translations",
+        "/web/webclient/load_menus",
+        "get_views",
+        "web_search_read",
+        "has_group",
+        "doAction some.action",
+        "web_search_read",
+    ]);
+});
+
 test(`enter edition in editable list with multi_edit = 0`, async () => {
     await mountView({
         resModel: "foo",

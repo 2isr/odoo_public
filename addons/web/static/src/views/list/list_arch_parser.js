@@ -61,6 +61,7 @@ export class ListArchParser {
         };
         let headerButtons = [];
         const controls = [];
+        const onCreate = xmlDoc.getAttribute("on_create");
         const groupListArchParser = new GroupListArchParser();
         let buttonGroup;
         let handleField = null;
@@ -245,6 +246,7 @@ export class ListArchParser {
             columns,
             groupBy,
             xmlDoc,
+            onCreate,
             ...treeAttr,
         };
     }
