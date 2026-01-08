@@ -92,11 +92,13 @@ patch(PosStore.prototype, {
                         changed = true;
                     }
                 }
+
+                changed = order._updateRewardLines();
+
                 // Rewards may impact the number of points gained
                 if (changed) {
                     await this.orderUpdateLoyaltyPrograms();
                 }
-                order._updateRewardLines();
             })
         );
     },
