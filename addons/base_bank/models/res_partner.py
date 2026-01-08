@@ -1,15 +1,10 @@
-import typing
-
 from odoo import fields, models
-
-if typing.TYPE_CHECKING:
-    from .res_partner_bank import ResPartnerBank
 
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
-    bank_ids: ResPartnerBank = fields.One2many('res.partner.bank', 'partner_id', string='Banks')
+    bank_ids = fields.One2many('res.partner.bank', 'partner_id', string='Banks')
 
     def write(self, vals):
         super().write(vals)

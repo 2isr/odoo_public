@@ -17,7 +17,17 @@ class TestAPI(SavepointCaseWithUserDemo):
     @classmethod
     def setUpClass(cls):
         super(TestAPI, cls).setUpClass()
-        cls._load_partners_set()
+
+        cls.dummies = cls.env['test_orm.dummy'].create([
+            {'name': 'Inner Works'},
+            {'name': 'Pepper Street'},
+            {'name': 'AnalytIQ'},
+            {'name': 'Urban Trends'},
+            {'name': 'Ctrl-Alt-Fix'},
+            {'name': 'Amber & Forge'},
+            {'name': 'Rebecca Day'},
+            {'name': 'Gabriella Jennings'},
+        ])
 
     def assertIsRecordset(self, value, model):
         self.assertIsInstance(value, models.BaseModel)
@@ -34,16 +44,16 @@ class TestAPI(SavepointCaseWithUserDemo):
     @mute_logger('odoo.models')
     def test_00_query(self):
         """ Build a recordset, and check its contents. """
-        domain = [('name', 'ilike', 'j'), ('id', 'in', self.partners.ids)]
-        partners = self.env['res.partner'].search(domain)
+        domain = [('name', 'ilike', 'j'), ('id', 'in', self.dummies.ids)]
+        dummies = self.env['test_orm.dummy'].search(domain)
 
         # partners is a collection of browse records
-        self.assertTrue(partners)
+        self.assertTrue(dummies)
 
         # partners and its contents are instance of the model
-        self.assertIsRecordset(partners, 'res.partner')
-        for p in partners:
-            self.assertIsRecord(p, 'res.partner')
+        self.assertIsRecordset(dummies, 'test_orm.dummy')
+        for dummy in dummies:
+            self.assertIsRecord(p, 'test_orm.dummy')
 
     # @mute_logger('odoo.models')
     # def test_01_query_offset(self):
