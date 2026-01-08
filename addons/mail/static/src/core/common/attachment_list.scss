@@ -45,3 +45,7 @@
 .o-viewable {
     cursor: zoom-in;
 }
+
+.o-mail-Attachment-unlink:disabled {
+    pointer-events: auto;
+}

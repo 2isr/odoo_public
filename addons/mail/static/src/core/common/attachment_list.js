@@ -117,9 +117,10 @@ export class AttachmentList extends Component {
         const res = [];
         if (this.showDelete) {
             res.push({
-                label: _t("Remove"),
+                label: this.getDeleteTitle(attachment),
                 icon: "fa fa-trash",
                 onSelect: () => this.onClickUnlink(attachment),
+                disabled: this.isDeleteDisabled(attachment),
             });
         }
         if (this.canDownload(attachment)) {
@@ -130,6 +131,14 @@ export class AttachmentList extends Component {
             });
         }
         return res;
+    }
+
+    getDeleteTitle(attachment) {
+        return _t("Remove")
+    }
+
+    isDeleteDisabled(attachment) {
+        return false;
     }
 
     get showDelete() {
