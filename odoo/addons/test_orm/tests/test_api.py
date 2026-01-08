@@ -53,60 +53,60 @@ class TestAPI(SavepointCaseWithUserDemo):
         # partners and its contents are instance of the model
         self.assertIsRecordset(dummies, 'test_orm.dummy')
         for dummy in dummies:
-            self.assertIsRecord(p, 'test_orm.dummy')
+            self.assertIsRecord(dummy, 'test_orm.dummy')
 
-    # @mute_logger('odoo.models')
-    # def test_01_query_offset(self):
-    #     """ Build a recordset with offset, and check equivalence. """
-    #     partners1 = self.env['res.partner'].search([('id', 'in', self.partners.ids)], offset=5)
-    #     partners2 = self.env['res.partner'].search([('id', 'in', self.partners.ids)])[5:]
-    #     self.assertIsRecordset(partners1, 'res.partner')
-    #     self.assertIsRecordset(partners2, 'res.partner')
-    #     self.assertEqual(list(partners1), list(partners2))
+    @mute_logger('odoo.models')
+    def test_01_query_offset(self):
+        """ Build a recordset with offset, and check equivalence. """
+        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], offset=5)
+        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)])[5:]
+        self.assertIsRecordset(dummies1, 'test_orm.dummy')
+        self.assertIsRecordset(dummies2, 'test_orm.dummy')
+        self.assertEqual(list(dummies1), list(dummies2))
 
-    # @mute_logger('odoo.models')
-    # def test_02_query_limit(self):
-    #     """ Build a recordset with offset, and check equivalence. """
-    #     partners1 = self.env['res.partner'].search([('id', 'in', self.partners.ids)], order='id asc', limit=5)
-    #     partners2 = self.env['res.partner'].search([('id', 'in', self.partners.ids)], order='id asc')[:5]
-    #     self.assertIsRecordset(partners1, 'res.partner')
-    #     self.assertIsRecordset(partners2, 'res.partner')
-    #     self.assertEqual(list(partners1), list(partners2))
+    @mute_logger('odoo.models')
+    def test_02_query_limit(self):
+        """ Build a recordset with offset, and check equivalence. """
+        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc', limit=5)
+        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc')[:5]
+        self.assertIsRecordset(dummies1, 'test_orm.dummy')
+        self.assertIsRecordset(dummies2, 'test_orm.dummy')
+        self.assertEqual(list(dummies1), list(dummies2))
 
-    # @mute_logger('odoo.models')
-    # def test_03_query_offset_limit(self):
-    #     """ Build a recordset with offset and limit, and check equivalence. """
-    #     partners1 = self.env['res.partner'].search([('id', 'in', self.partners.ids)], order='id asc', offset=3, limit=7)
-    #     partners2 = self.env['res.partner'].search([('id', 'in', self.partners.ids)], order='id asc')[3:10]
-    #     self.assertIsRecordset(partners1, 'res.partner')
-    #     self.assertIsRecordset(partners2, 'res.partner')
-    #     self.assertEqual(list(partners1), list(partners2))
+    @mute_logger('odoo.models')
+    def test_03_query_offset_limit(self):
+        """ Build a recordset with offset and limit, and check equivalence. """
+        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc', offset=3, limit=7)
+        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc')[3:10]
+        self.assertIsRecordset(dummies1, 'test_orm.dummy')
+        self.assertIsRecordset(dummies2, 'test_orm.dummy')
+        self.assertEqual(list(dummies1), list(dummies2))
 
-    # @mute_logger('odoo.models')
-    # def test_04_query_count(self):
-    #     """ Test the search_count method. """
-    #     self.cr.execute("SELECT COUNT(*) FROM res_partner WHERE active")
-    #     count1 = self.cr.fetchone()[0]
-    #     count2 = self.env['res.partner'].search_count([])
-    #     self.assertIsInstance(count1, int)
-    #     self.assertIsInstance(count2, int)
-    #     self.assertEqual(count1, count2)
+    @mute_logger('odoo.models')
+    def test_04_query_count(self):
+        """ Test the search_count method. """
+        self.cr.execute("SELECT COUNT(*) FROM test_orm_dummy WHERE active")
+        count1 = self.cr.fetchone()[0]
+        count2 = self.env['test_orm.dummy'].search_count([])
+        self.assertIsInstance(count1, int)
+        self.assertIsInstance(count2, int)
+        self.assertEqual(count1, count2)
 
-    # @mute_logger('odoo.models')
-    # def test_05_immutable(self):
-    #     """ Check that a recordset remains the same, even after updates. """
-    #     domain = [('name', 'ilike', 'g'), ('id', 'in', self.partners.ids)]
-    #     partners = self.env['res.partner'].search(domain)
-    #     self.assertTrue(partners)
-    #     ids = partners.ids
-    #
-    #     # modify those partners, and check that partners has not changed
-    #     partners.write({'active': False})
-    #     self.assertEqual(ids, partners.ids)
-    #
-    #     # redo the search, and check that the result is now empty
-    #     partners2 = self.env['res.partner'].search(domain)
-    #     self.assertFalse(partners2)
+    @mute_logger('odoo.models')
+    def test_05_immutable(self):
+        """ Check that a recordset remains the same, even after updates. """
+        domain = [('name', 'ilike', 'g'), ('id', 'in', self.dummies.ids)]
+        dummies = self.env['test_orm.dummy'].search(domain)
+        self.assertTrue(dummies)
+        ids = dummies.ids
+
+        # modify those dummies, and check that dummies has not changed
+        dummies.write({'active': False})
+        self.assertEqual(ids, dummies.ids)
+
+        # redo the search, and check that the result is now empty
+        dummies2 = self.env['test_orm.dummy'].search(domain)
+        self.assertFalse(dummies2)
 
     # @mute_logger('odoo.models')
     # def test_06_fields(self):
