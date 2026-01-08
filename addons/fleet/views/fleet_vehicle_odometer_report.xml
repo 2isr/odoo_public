@@ -19,7 +19,8 @@
         <field name="model">fleet.vehicle.odometer.report</field>
         <field name="arch" type="xml">
             <graph string="Vehicle Odometer Timeline" stacked="0" type="line" sample="1" disable_linking="1">
-                <field name="mileage_delta" type="measure"/>
+                <field name="odometer_value" type="measure"/>
+                <field name="mileage_delta" type="measure" invisible="1"/>
             </graph>
         </field>
     </record>
