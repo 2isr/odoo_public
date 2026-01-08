@@ -107,6 +107,10 @@ export class SearchBar extends Component {
             this.inputRef.el.focus();
         });
 
+        useBus(this.env.searchModel, "focus-toggler", () => {
+            this.root.el.querySelector("o_searchview_dropdown_toggler").focus();
+        });
+
         useBus(this.env.searchModel, "update", this.render);
     }
 
@@ -490,6 +494,12 @@ export class SearchBar extends Component {
                 return [];
             },
             hotkeys: {
+                tab: {
+                    isAvailable: ({ target }) =>
+                        !this.inputDropdownState.isOpen &&
+                        target.activeItem?.el === this.inputRef.el,
+                    callback: () => this.env.searchModel.trigger("focus-toggler"),
+                },
                 enter: {
                     isAvailable: () => !this.inputDropdownState.isOpen,
                     callback: () => this.env.searchModel.search() /** @todo keep this thing ?*/,
@@ -645,6 +655,16 @@ export class SearchBar extends Component {
      */
     onFacetRemove(facet) {
         this.removeFacet(facet);
+    }
+
+    /**
+     * @param {RemoveEvent} ev
+     * @param {Object} facet
+     */
+    onFacetRemoveKeydown(ev, facet) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            this.onFacetRemove(facet);
+        }
     }
 
     onSearchClick() {

@@ -51,6 +51,7 @@
                         aria-label="Remove"
                         title="Remove"
                         t-on-click="() => this.onFacetRemove(facet)"
+                        t-on-keydown="(ev) => this.onFacetRemoveKeydown(ev, facet)"
                     />
                 </div>
             </div>
