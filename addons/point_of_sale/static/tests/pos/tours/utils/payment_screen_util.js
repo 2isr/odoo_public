@@ -98,15 +98,35 @@ export function clickRefundButton() {
  * @param {String} name payment method
  * @param {String} amount
  */
-export function clickPaymentline(name, amount) {
+export function clickPaymentline(name, amount, nth) {
+    const nthSelector = nth ? `:nth-of-type(${nth})` : "";
+    const nameSelector = name ? `:contains("${name}")` : "";
+    const amountSelector = amount ? `:has(.payment-amount:contains("${amount}"))` : "";
     return [
         {
             content: `click ${name} paymentline with ${amount} amount`,
-            trigger: `.paymentlines .paymentline .payment-infos:contains("${name}"):has(.payment-amount:contains("${amount}"))`,
+            trigger: `.paymentlines .paymentline${nthSelector} .payment-infos${nameSelector}${amountSelector}`,
             run: "click",
         },
     ];
 }
+export function countPaymentlinesIs(count) {
+    return [
+        {
+            content: `there are ${count} paymentlines`,
+            trigger: `.paymentlines .electronic-payment:nth-of-type(${count})`,
+            run: () => {
+                const paymentlines = document.querySelectorAll(".paymentlines .electronic-payment");
+                if (paymentlines.length !== count) {
+                    throw new Error(
+                        `Expected ${count} paymentlines, but found ${paymentlines.length}.`
+                    );
+                }
+            },
+        },
+    ];
+}
+
 export function clickInvoiceButton() {
     return [
         {
@@ -193,10 +213,10 @@ export function clickTipButton() {
  * enterPaymentLineAmount("Bank", "100", true, { remaining: "50.0", change: "20.0" });
  */
 export function enterPaymentLineAmount(lineName, keys, isCheckNeeded = false, options = {}) {
-    const { remaining = null, change = null, amount = null } = options;
+    const { remaining = null, change = null, amount = null, nth = null } = options;
     const step = [
         ...clickNumpad(keys.split("").join(" ")),
-        ...fillPaymentLineAmountMobile(lineName, keys),
+        ...fillPaymentLineAmountMobile(lineName, keys, nth),
     ];
 
     if (isCheckNeeded) {
@@ -213,12 +233,13 @@ export function enterPaymentLineAmount(lineName, keys, isCheckNeeded = false, op
 
     return step;
 }
-export function fillPaymentLineAmountMobile(lineName, keys) {
+export function fillPaymentLineAmountMobile(lineName, keys, nth = null) {
+    const nthSelector = nth ? `:nth-of-type(${nth})` : "";
     return [
         {
             isActive: ["mobile"],
             content: "click payment line",
-            trigger: `.paymentlines .paymentline .payment-infos:contains("${lineName}")`,
+            trigger: `.paymentlines .paymentline:not(.paymentline_status)${nthSelector} .payment-infos:contains("${lineName}")`,
             run: "click",
         },
         ...NumberPopup.enterValue(keys).map((step) => ({
