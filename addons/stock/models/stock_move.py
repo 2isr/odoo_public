@@ -175,6 +175,7 @@ class StockMove(models.Model):
     picking_code = fields.Selection(related='picking_id.picking_type_id.code', readonly=True)
     show_details_visible = fields.Boolean('Details Visible', compute='_compute_show_details_visible')
     is_storable = fields.Boolean(related='product_id.is_storable')
+    is_allocated = fields.Boolean("Allocated")
     additional = fields.Boolean("Whether the move was added after the picking's confirmation", default=False)
     is_locked = fields.Boolean(compute='_compute_is_locked', readonly=True)
     is_initial_demand_editable = fields.Boolean('Is initial demand editable', compute='_compute_is_initial_demand_editable')
@@ -823,6 +824,55 @@ Please change the quantity done or the rounding precision in your settings.""",
             self._set_references()
         return res
 
+    def get_allocated_location(self):
+        for move in self:
+            allocated_location = False
+            if move.picking_type_id.default_allocation_id:
+                allocated_location = move.picking_type_id.default_allocation_id
+            else:
+                allocated_location = move.move_orig_ids.get_allocated_location()
+            return allocated_location
+
+    def get_similar_sibling_move(self, allocated=True):
+        self.ensure_one()
+        if self.picking_id:
+            return self.picking_id.move_ids.filtered(lambda m: m.product_id == self.product_id and m.id != self.id and m.is_allocated == allocated)
+        return False
+
+    def _apply_allocation_location(self):
+        new_in_vals = []
+        for move in self:
+            allocated_qty = sum(move.move_dest_ids.mapped('product_qty'))
+            allocated_location_id = move.get_allocated_location()
+            if not allocated_qty or not allocated_location_id:
+                continue
+            move.move_dest_ids.location_id = allocated_location_id
+            allocated_in_move = move.get_similar_sibling_move(allocated=True)
+            if move.product_uom.compare(allocated_qty, move.product_uom_qty) >= 0:
+                move.location_dest_id = allocated_location_id
+                move.is_allocated = True
+                if allocated_in_move:
+                    allocated_in_move._merge_moves(merge_into=move)
+                continue
+            if allocated_in_move:
+                allocated_in_move.product_uom_qty += allocated_qty
+                allocated_in_move.move_dest_ids |= move.move_dest_ids
+                move.move_dest_ids = [Command.clear()]
+                move.product_uom_qty -= allocated_qty
+            else:
+                new_move_vals = move._split(allocated_qty)
+                new_move_vals[0].update({
+                    'is_allocated': True,
+                    'location_dest_id': allocated_location_id.id,
+                    'move_dest_ids': [Command.set(move.move_dest_ids.ids)],
+                })
+                move.move_dest_ids = [Command.clear()]
+                new_in_vals.extend(new_move_vals)
+        if new_in_vals:
+            new_ins = self.env['stock.move'].create(new_in_vals)
+            new_ins.write({'state': 'confirmed'})
+            new_ins._action_assign()
+
     def _update_orderpoints(self):
         """ Manually mark the relevant orderpoints for re-computation.
         This allows us to only recompute the qty_to_order for the orderpoints in the relevant warehouse(s),
@@ -1137,9 +1187,12 @@ Please change the quantity done or the rounding precision in your settings.""",
                 })
 
             # Make sure it is not returning the return
+            last_step = False
             if rule and (not move.origin_returned_move_id or move.origin_returned_move_id.location_dest_id.id != rule.location_dest_id.id):
                 new_move = rule._run_push(move) or new_move
                 if new_move:
+                    if rule.location_dest_id == new_move.location_final_id:
+                        last_step = True
                     new_moves.append(new_move)
 
             move_to_propagate_ids = set()
@@ -1156,6 +1209,8 @@ Please change the quantity done or the rounding precision in your settings.""",
         new_moves = self.env['stock.move'].concat(*new_moves)
         new_moves = new_moves.sudo()._action_confirm()
 
+        if last_step:
+            new_moves._apply_allocation_location()
         return new_moves
 
     def _merge_moves_fields(self):
