@@ -23,6 +23,21 @@ class HrLeaveAllocation(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _mail_post_access = 'read'
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        holiday_status = None
+
+        if res.get('holiday_status_id'):
+            holiday_status = self.env['hr.leave.type'].browse(res['holiday_status_id'])
+        else:
+            holiday_status = self._default_holiday_status_id()
+
+        if holiday_status:
+            res['number_of_days_display'] = holiday_status.default_duration
+
+        return res
+
     def _default_holiday_status_id(self):
         if self.env.user.has_group('hr_holidays.group_hr_holidays_user'):
             domain = [('has_valid_allocation', '=', True), ('requires_allocation', '=', True)]
@@ -83,7 +98,7 @@ class HrLeaveAllocation(models.Model):
         'Number of Days', compute='_compute_number_of_days', store=True, readonly=False, tracking=True, default=1,
         help='Duration in days. Reference field to use when necessary.')
     number_of_days_display = fields.Float(
-        'Duration (days)', compute='_compute_number_of_days_display',
+        'Duration (days)', store=False,
         help="For an Accrual Allocation, this field contains the theorical amount of time given to the employee, due to a previous start date, on the first run of the plan. This can be manually edited.")
     number_of_hours_display = fields.Float(
         'Duration (hours)', default_export_compatible=True, compute='_compute_number_of_hours_display', store=True,
@@ -212,10 +227,10 @@ class HrLeaveAllocation(models.Model):
             allocation.leaves_taken = virtual_leave['leaves_taken']
             allocation.virtual_remaining_leaves = virtual_leave['virtual_remaining_leaves']
 
-    @api.depends('number_of_days')
-    def _compute_number_of_days_display(self):
-        for allocation in self:
-            allocation.number_of_days_display = allocation.number_of_days
+    @api.onchange('holiday_status_id')
+    def _onchange_holiday_status_id_set_default_duration(self):
+        if self.holiday_status_id:
+            self.number_of_days_display = self.holiday_status_id.default_duration
 
     @api.depends('number_of_days', 'employee_id')
     def _compute_number_of_hours_display(self):
@@ -925,7 +940,7 @@ class HrLeaveAllocation(models.Model):
         if self.allocation_type == 'accrual':
             self.number_of_days = 0.0
         elif not self.number_of_days_display:
-            self.number_of_days = 1.0
+            self.number_of_days = self.holiday_status_id.default_duration or 1.0
 
     # Allows user to simulate how many days an accrual plan would give from a certain start date.
     # it uses the actual computation function but resets values of lastcall, nextcall and nbr of days
