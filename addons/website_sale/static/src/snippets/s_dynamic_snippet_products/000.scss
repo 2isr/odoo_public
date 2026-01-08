@@ -92,3 +92,8 @@ img.o_img_product_square {
         }
     }
 }
+.s_dynamic_snippet_products > .container-fluid > .row {
+    // Remove default margin in case of max container width in order to
+    // prevent unnecessary horizontal scroll.
+    margin: 0;
+}
