@@ -406,8 +406,8 @@ export class FormController extends Component {
     onRootLoaded() {
         const resId = this.model.root.resId;
         if (resId) {
-            const actionId = this.env.config.actionId;
-            this.env.bus.trigger("FORM:RECORD-LOADED", { resId, actionId });
+            const { actionId, cache } = this.env.config;
+            this.env.bus.trigger("FORM:RECORD-LOADED", { resId, actionId, cache });
         }
     }
 

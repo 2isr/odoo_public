@@ -128,8 +128,8 @@ export const offlineService = {
             }
         });
 
-        async function markAsVisited({ actionId, query, resId, facets, length }, viewType) {
-            if (actionId && (length > 0 || resId) && !status.offline) {
+        async function markAsVisited({ actionId, cache, query, resId, facets, length }, viewType) {
+            if (actionId && cache && (length > 0 || resId) && !status.offline) {
                 const key = JSON.stringify({ action: actionId, viewType, resId });
                 let value = await offlineDB.read(visitedTable, key);
                 if (!value) {

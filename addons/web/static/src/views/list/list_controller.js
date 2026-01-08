@@ -300,6 +300,7 @@ export class ListController extends Component {
     onRootLoaded() {
         this.env.bus.trigger("LIST_VIEW:ROOT_LOADED", {
             actionId: this.env.config.actionId,
+            cache: this.env.config.cache,
             facets: this.env.searchModel.facets,
             query: this.env.searchModel.query,
             length: this.model.root.count,

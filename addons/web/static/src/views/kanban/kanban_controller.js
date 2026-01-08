@@ -505,6 +505,7 @@ export class KanbanController extends Component {
     onRootLoaded() {
         this.env.bus.trigger("KANBAN_VIEW:ROOT_LOADED", {
             actionId: this.env.config.actionId,
+            cache: this.env.config.cache,
             facets: this.env.searchModel.facets,
             query: this.env.searchModel.query,
             length: this.model.root.count,
