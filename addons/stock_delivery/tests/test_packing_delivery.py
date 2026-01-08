@@ -290,3 +290,26 @@ class TestPacking(TestPackingCommon):
         company_a_user.groups_id = [Command.unlink(self.env.ref('stock.group_stock_multi_warehouses').id)]
         res = delivery_company_a.with_user(company_a_user).read()
         self.assertTrue(res)
+
+    def test_package_weight_on_delivery(self):
+        """ Check that the weight of packages is correctly computed when
+        used on delivery pickings.
+        """
+        self.env['stock.quant']._update_available_quantity(self.product_aw, self.stock_location, 1)
+        picking_ship = self.env['stock.picking'].create({
+            'picking_type_id': self.warehouse.out_type_id.id,
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'move_ids': [Command.create({
+                'name': self.product_aw.name,
+                'product_id': self.product_aw.id,
+                'quantity': 1,
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id
+            })],
+        })
+        picking_ship.action_confirm()
+        self.assertEqual(picking_ship.shipping_weight, self.product_aw.weight)
+        picking_ship.action_put_in_pack()
+        self.assertEqual(picking_ship.package_ids.shipping_weight, self.product_aw.weight)
+        self.assertEqual(picking_ship.shipping_weight, self.product_aw.weight)
