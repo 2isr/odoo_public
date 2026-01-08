@@ -72,13 +72,11 @@ export class RecordAutocomplete extends Component {
                 onSelect: this.onSearchMore.bind(this, name),
             });
         }
-        if (options.length === 0) {
-            const quickCreateOption = this.getQuickCreateOption({ request: name });
-            if (quickCreateOption) {
-                options.push(quickCreateOption);
-            } else {
-                options.push({ label: _t("(no result)") });
-            }
+        const quickCreateOption = this.getQuickCreateOption({ request: name });
+        if (quickCreateOption && name.length > 0) {
+            options.push(quickCreateOption);
+        } else if (options.length === 0) {
+            options.push({ label: _t("(no result)") });
         }
         return options;
     }
