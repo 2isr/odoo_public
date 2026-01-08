@@ -17410,7 +17410,7 @@ msgstr "Vianočný ostrov"
 #: model_terms:ir.ui.view,arch_db:base.view_partner_bank_form
 #: model_terms:ir.ui.view,arch_db:base.view_partner_form
 msgid "City"
-msgstr "Mesto"
+msgstr "Obec"
 
 #. module: base
 #: model:ir.module.module,description:base.module_theme_clean
