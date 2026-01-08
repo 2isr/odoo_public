@@ -672,12 +672,12 @@ test("should move last row above the first header row on drag and drop", async (
             <table class="table table-bordered o_table">
                 <tbody>
                     <tr>
-                        <th class="o_table_header">[]5</th>
-                        <th class="o_table_header">6</th>
+                        <th class="e o_table_header">[]5</th>
+                        <th class="f o_table_header">6</th>
                     </tr>
                     <tr class="">
-                        <td>1</td>
-                        <td>2</td>
+                        <td class="a">1</td>
+                        <td class="b">2</td>
                     </tr>
                     <tr>
                         <td class="c">3</td>
@@ -1009,7 +1009,7 @@ test("undo/redo should work correctly after dragging and dropping a row", async 
                 <tbody>
                     <tr><td class="a">[]1</td></tr>
                     <tr><td class="b">2</td></tr>
-                    <tr><td class="c">3</td></tr>
+                    <tr class=""><td class="c">3</td></tr>
                 </tbody>
             </table>
             <p data-selection-placeholder="" style="margin: -13px 0px 12px;"><br></p>
@@ -1023,7 +1023,7 @@ test("undo/redo should work correctly after dragging and dropping a row", async 
             <table class="table table-bordered o_table m-4">
                 <tbody>
                     <tr><td class="b">2</td></tr>
-                    <tr><td class="c">3</td></tr>
+                    <tr class=""><td class="c">3</td></tr>
                     <tr><td class="a">[]1</td></tr>
                 </tbody>
             </table>
