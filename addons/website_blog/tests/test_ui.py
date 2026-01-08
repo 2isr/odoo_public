@@ -141,3 +141,29 @@ class TestWebsiteBlogUi(odoo.tests.HttpCase, TestWebsiteBlogCommon):
             "group_ids": [(6, 0, [group_website_designer_id, group_employee_id])],
         })
         self.start_tour(self.env["website"].get_client_action_url("/blog"), "blog_no_manager", login="eve")
+
+    def test_next_article(self):
+        # Test next article is correctly displayed.
+        Blog = self.env['blog.blog'].create({
+            "name": 'Blog Test',
+        })
+
+        self.env['blog.post'].create({
+            "name": "Post Test 1",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+        })
+        self.env['blog.post'].create({
+            "name": "Post Test 2",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+        })
+        self.env['blog.post'].create({
+            "name": "Post Test 3",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+        })
+        self.start_tour("/blog", "blog_next_article", login="admin")
