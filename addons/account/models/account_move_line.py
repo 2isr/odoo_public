@@ -133,7 +133,7 @@ class AccountMoveLine(models.Model):
         compute='_compute_cumulated_balance',
         currency_field='company_currency_id',
         exportable=False,
-        help="Cumulated balance depending on the domain and the order chosen in the view.")
+        help="Cumulated balance for the account.")
     currency_rate = fields.Float(
         compute='_compute_currency_rate',
         help="Currency rate from company currency to document currency.",
@@ -508,6 +508,8 @@ class AccountMoveLine(models.Model):
     _journal_id_neg_amnt_residual_idx = models.Index("(journal_id) WHERE amount_residual < 0")
     # covers the standard index on account_id
     _account_id_date_idx = models.Index("(account_id, date)")
+    # cumulated balance index
+    _cumulated_balance_idx = models.Index("(account_id, company_id, parent_state, date, move_name, id) INCLUDE (balance)")
 
     @api.model
     def get_views(self, views, options=None):
@@ -771,24 +773,59 @@ class AccountMoveLine(models.Model):
 
     @api.depends_context('order_cumulated_balance', 'domain_cumulated_balance')
     def _compute_cumulated_balance(self):
-        if not self.env.context.get('order_cumulated_balance'):
-            # We do not come from search_fetch, so we are not in a list view, so it doesn't make any sense to compute the cumulated balance
+        def _get_domain_information(domain):
+            account_id = None
+            parent_state_domain = []
+            for domain_element in domain:
+                if isinstance(domain_element, (list, tuple)):
+                    field, operator, value = domain_element
+                    if (not account_id or account_id == value) and field == 'account_id' and operator == '=':
+                        account_id = value
+                        continue
+                    if isinstance(value, (list, tuple)) and len(value) == 1 and (not account_id or account_id == value[0]) and field == 'account_id' and operator == 'in':
+                        account_id = value[0]
+                        continue
+                    if field == 'parent_state':
+                        parent_state_domain.append(domain_element)
+                        continue
+                    if (
+                        (field == 'date' and operator in ('>=', '<=', '=', '>', '<'))
+                        or (field == 'display_type' and operator == 'not in' and value == ('line_section', 'line_subsection', 'line_note'))
+                    ):
+                        continue
+                elif isinstance(domain_element, str) and domain_element == '&':
+                    continue
+                return None, None
+            return account_id, parent_state_domain
+
+        order = self.env.context.get('order_cumulated_balance')
+        domain = self.env.context.get('domain_cumulated_balance') or []
+        account_id, parent_state_domain = _get_domain_information(domain)
+        # We are restricting to the order which should be the same as the one used in the view (self._order)
+        # Since without this we would not be using the index which make the computation take about 8 times longer.
+        if order != 'date desc, move_name desc, id' or account_id is None or not self:
             self.cumulated_balance = 0
             return
 
-        # get the where clause
-        query = self._search(self.env.context.get('domain_cumulated_balance') or [], bypass_access=True)
-        sql_order = self._order_to_sql(query.table, self.env.context.get('order_cumulated_balance'), reverse=True)
-        result = dict(self.env.execute_query(query.select(
-            query.table.id,
-            SQL(
-                "SUM(%s) OVER (ORDER BY %s ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
-                query.table.balance,
-                sql_order,
-            ),
-        )))
-        for record in self:
-            record.cumulated_balance = result[record.id]
+        minimum_record = self.sorted(order)[-1]
+        query = self._search([
+            ('account_id', '=', account_id),
+            *parent_state_domain,
+            '|',
+            ('date', '<', minimum_record.date),
+            '&',
+            ('date', '=', minimum_record.date),
+            '|',
+            ('move_name', '<', minimum_record.move_name),
+            '&',
+            ('move_name', '=', minimum_record.move_name),
+            ('id', '>', minimum_record.id),
+        ])
+        initial_balance = self.env.execute_query(SQL('SELECT SUM(balance) FROM %s', query.subselect('balance')))[0][0] or 0.0
+
+        for record in reversed(self):
+            initial_balance += record.balance
+            record.cumulated_balance = initial_balance
 
     def _search_open_on_date(self, operator, value):
         return []
@@ -1642,6 +1679,25 @@ class AccountMoveLine(models.Model):
         if recon_limit := contextualized._get_recon_limit_from_domain(domain):
             contextualized = contextualized.with_context(recon_limit=recon_limit)
         return super(AccountMoveLine, contextualized).search_fetch(domain, field_names, offset, limit, order)
+
+    @api.model
+    @api.readonly
+    def web_read_group(self, domain, groupby, aggregates=(), limit=None, offset=0, order=None, **kwargs):
+        # To enable computing the residual_at_date, the recon_limit date needs to be included in the context
+        def to_tuple(t):
+            return tuple(map(to_tuple, t)) if isinstance(t, (list, tuple)) else t
+        order = order or self._order
+        if not re.search(r'\bid\b', order):
+            # Make an explicit order because we will need to reverse it
+            order += ', id'
+        # Add the domain and order by in order to compute the cumulated balance in _compute_cumulated_balance
+        contextualized = self.with_context(
+            domain_cumulated_balance=to_tuple(domain or []),
+            order_cumulated_balance=order,
+        )
+        if recon_limit := contextualized._get_recon_limit_from_domain(domain):
+            contextualized = contextualized.with_context(recon_limit=recon_limit)
+        return super(AccountMoveLine, contextualized).web_read_group(domain, groupby, aggregates, limit, offset, order, **kwargs)
 
     def _get_recon_limit_from_domain(self, domain):
         for condition in Domain(domain).optimize_dynamic(self).iter_conditions():
