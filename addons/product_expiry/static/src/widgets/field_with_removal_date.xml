@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="product_expiry.FieldWithRemovalDate">
+        <t t-if="isMany2One">
+            <Many2One t-props="m2oProps"/>
+        </t>
+        <t t-else="">
+            <div t-att-class="props.readonly ? '' : 'o_field_char'">
+                <t t-if="props.readonly">
+                    <span t-esc="charValue"/>
+                </t>
+                <t t-else="">
+                    <CharField t-props="charProps"/>
+                </t>
+            </div>
+        </t>
+    </t>
+</templates>

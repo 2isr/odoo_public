@@ -32,6 +32,8 @@ class StockLot(models.Model):
                     name += self.env._("\t--Expired--")
                 elif lot.alert_date and fields.Datetime.now() >= lot.alert_date:
                     name += self.env._("\t--Expire on %(date)s--", date=fields.Datetime.to_string(lot.expiration_date))
+                else:
+                    name += self.env._("\t--%(date)s--", date=lot.removal_date.strftime("%b %-d, %Y"))
                 lot.display_name = name
             else:
                 lots_to_process_ids.append(lot.id)
