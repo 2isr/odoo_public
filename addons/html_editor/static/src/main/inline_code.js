@@ -15,14 +15,10 @@ export class InlineCodePlugin extends Plugin {
         input_handlers: this.onInput.bind(this),
         selectionchange_handlers: this.handleSelectionChange.bind(this),
         normalize_handlers: this.normalize.bind(this),
-        feff_providers: (root, cursors) => {
-            const result = [];
-            for (const node of selectElements(root, "code.o_inline_code:last-child")) {
-                const feff = this.dependencies.feff.addFeff(node, "after", cursors);
-                result.push(feff);
-            }
-            return result;
-        },
+        feff_providers: (root, cursors) =>
+            [...selectElements(root, ".o_inline_code")].flatMap((code) =>
+                this.dependencies.feff.surroundWithFeffs(code, cursors)
+            ),
     };
 
     setup() {
