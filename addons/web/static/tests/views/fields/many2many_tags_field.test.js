@@ -1394,7 +1394,7 @@ test("navigation in tags (mode 'readonly') on desktop", async () => {
 });
 
 test.tags("desktop");
-test.skip("navigation in tags (mode 'edit') on desktop", async () => {
+test("navigation in tags (mode 'edit') on desktop", async () => {
     // keep a single line with 2 badges
     Partner._records = Partner._records.slice(0, 1);
     Partner._records[0].timmy = [12, 14];
@@ -2079,4 +2079,49 @@ test("Many2ManyTagsField: press backspace multiple times to remove tag", async (
     await animationFrame();
     expect(".o_field_many2many_tags .badge").toHaveCount(1);
     expect.verifySteps(["onchange [[3,14]]"]);
+});
+
+test.tags("desktop");
+test("Many2ManyTagsField: keyboard navigation", async () => {
+    PartnerType._records = [
+        { id: 12, name: "gold", color: 2 },
+        { id: 14, name: "silver", color: 5 },
+        { id: 15, name: "platinium", color: 10 },
+    ];
+
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        arch: `
+            <form>
+                <field name="timmy" widget="many2many_tags"/>
+            </form>`,
+        resId: 1,
+    });
+
+    const input = ".o_field_many2many_tags input";
+
+    // 2. Populate the field with two tags
+    for (const i of [0, 1]) {
+        await contains(input).click();
+        await contains(`.o-autocomplete--dropdown-item:eq(${i})`).click(); 
+    }
+
+    // 3. Test RIGHT arrow: Should close dropdown and focus the FIRST tag
+    await contains(input).click();
+    await press("ArrowRight");
+    expect(".o_tag:eq(0)").toBeFocused();
+    
+    // Ensure dropwon closed
+    await animationFrame();
+    expect(".o-autocomplete--dropdown-menu").toHaveCount(0);
+
+    // 4. Test LEFT arrow: Should close dropdown and focus the LAST tag
+    await contains(input).click();
+    await press("ArrowLeft");
+    expect(".o_tag:eq(1)").toBeFocused();
+
+    // Ensure dropwon closed
+    await animationFrame();
+    expect(".o-autocomplete--dropdown-menu").toHaveCount(0);
 });
