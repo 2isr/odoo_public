@@ -155,7 +155,44 @@ class AccountMoveSend(models.AbstractModel):
         invoices_data_peppol = {}
         for invoice, invoice_data in invoices_data.items():
             partner = invoice.partner_id.commercial_partner_id.with_company(invoice.company_id)
+<<<<<<< 58b0ed204f92c4b6782cc2bd290afcb2722436b6
             if 'peppol' in invoice_data['sending_methods'] and self._is_applicable_to_move('peppol', invoice, **invoice_data):
+||||||| 59783b14e2a8a9e497bb53e8db50c97c3620dfb1
+            if 'peppol' in invoice_data['sending_methods']:
+                if not partner.peppol_eas or not partner.peppol_endpoint:
+                    invoice.peppol_move_state = 'error'
+                    invoice_data['error'] = _('The partner is missing Peppol EAS and/or Endpoint identifier.')
+                    continue
+
+                if self.env['res.partner']._get_peppol_verification_state(partner.peppol_endpoint, partner.peppol_eas, invoice_data['invoice_edi_format']) != 'valid':
+                    invoice.peppol_move_state = 'error'
+                    invoice_data['error'] = _('Please verify partner configuration in partner settings.')
+                    continue
+
+                if not self._is_applicable_to_move('peppol', invoice, **invoice_data):
+                    continue
+=======
+            if 'peppol' in invoice_data['sending_methods']:
+                if not partner.peppol_eas or not partner.peppol_endpoint:
+                    invoice.peppol_move_state = 'error'
+                    invoice_data['error'] = _('The partner is missing Peppol EAS and/or Endpoint identifier.')
+                    continue
+
+                if (
+                    peppol_verification_state := self.env['res.partner']
+                        .with_context(check_self_billing_support=invoice._is_exportable_as_self_invoice())
+                        ._get_peppol_verification_state(partner.peppol_endpoint, partner.peppol_eas, invoice_data['invoice_edi_format'])
+                 ) != 'valid':
+                    invoice.peppol_move_state = 'error'
+                    if peppol_verification_state == 'not_valid_format':
+                        invoice_data['error'] = _('The partner has indicated it does not accept this document type, so you cannot send this invoice via Peppol.')
+                    else:
+                        invoice_data['error'] = _('Please verify partner configuration in partner settings.')
+                    continue
+
+                if not self._is_applicable_to_move('peppol', invoice, **invoice_data):
+                    continue
+>>>>>>> 86f4671bfbd2a3a28afff6a10220465eee4690ce
 
                 if invoice_data.get('ubl_cii_xml_attachment_values'):
                     xml_file = invoice_data['ubl_cii_xml_attachment_values']['raw']
