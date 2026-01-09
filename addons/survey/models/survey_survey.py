@@ -25,10 +25,6 @@ class SurveySurvey(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     @api.model
-    def _get_default_access_token(self):
-        return str(uuid.uuid4())
-
-    @api.model
     def default_get(self, fields):
         result = super().default_get(fields)
         # allows to propagate the text one write in a many2one widget after
@@ -96,7 +92,7 @@ class SurveySurvey(models.Model):
         ('public', 'Anyone with the link'),
         ('token', 'Invited people only')], string='Access Mode',
         default='public', required=True)
-    access_token = fields.Char('Access Token', default=lambda self: self._get_default_access_token(), copy=False)
+    access_token = fields.Char('Access Token', compute='_compute_access_token', compute_sudo=True)
     users_login_required = fields.Boolean('Require Login', help="If checked, users have to login before answering even with a valid token.")
     users_can_go_back = fields.Boolean('Users can go back', help="If checked, users can go back to previous pages.")
     users_can_signup = fields.Boolean('Users can signup', compute='_compute_users_can_signup')
@@ -174,10 +170,6 @@ class SurveySurvey(models.Model):
     # conditional questions management
     has_conditional_questions = fields.Boolean("Contains conditional questions", compute="_compute_has_conditional_questions")
 
-    _access_token_unique = models.Constraint(
-        'unique(access_token)',
-        'Access token should be unique',
-    )
     _session_code_unique = models.Constraint(
         'unique(session_code)',
         'Session code should be unique',
@@ -206,6 +198,12 @@ class SurveySurvey(models.Model):
         'CHECK (session_speed_rating != TRUE OR session_speed_rating_time_limit IS NOT NULL AND session_speed_rating_time_limit > 0)',
         'A positive default time limit is required when the session rewards quick answers.',
     )
+
+    @api.depends_context('uid')
+    def _compute_access_token(self):
+        for survey in self:
+            survey.access_token = self.env.user._retrieve_access_token(survey, 'access-survey') \
+                                    or self.env.user._grant_access_token(survey, 'access-survey')
 
     @api.depends('background_image', 'access_token')
     def _compute_background_image_url(self):

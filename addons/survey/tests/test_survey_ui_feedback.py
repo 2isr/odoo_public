@@ -12,7 +12,6 @@ class TestUiFeedback(HttpCaseWithUserDemo):
         super(TestUiFeedback, self).setUp()
         self.survey_feedback = self.env['survey.survey'].create({
             'title': 'User Feedback Form',
-            'access_token': 'b137640d-14d4-4748-9ef6-344caaaaaae',
             'access_mode': 'public',
             'users_can_go_back': True,
             'questions_layout': 'page_per_section',
@@ -158,6 +157,8 @@ class TestUiFeedback(HttpCaseWithUserDemo):
                 }),
             ],
         })
+        # Token is hardcoded for testing, it is necessary to use the legacy feature
+        self.env['ir.access.token']._add_legacy_token(self.survey_feedback, 'access-survey', 'b137640d-14d4-4748-9ef6-344caaaaaae')
 
     def test_01_admin_survey_tour(self):
         access_token = self.survey_feedback.access_token
