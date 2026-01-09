@@ -443,12 +443,24 @@ export class AutoComplete extends Component {
                 }
                 this.scroll();
                 break;
+            case "arrowleft":
+            case "arrowright":
+                if (!this.isOpened || this.inputRef.el.value.length) {
+                    return
+                }
+                this.cancel()
+                break;
             default:
                 return;
         }
 
-        ev.stopPropagation();
-        ev.preventDefault();
+        // Let ArrowLeft/ArrowRight propagate to ensure focus transition
+        // from the options dropdown to the neighbor element
+        if (hotkey !== "arrowleft" && hotkey !== "arrowright"){
+            ev.stopPropagation();
+            ev.preventDefault();
+        }
+
     }
 
     onOptionMouseEnter(indices) {
