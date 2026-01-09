@@ -1,4 +1,4 @@
-import { expect, test, describe, beforeEach, getFixture, before } from "@odoo/hoot";
+import { expect, test, describe, beforeEach, getFixture, before, waitUntil } from "@odoo/hoot";
 import {
     defineModels,
     fields,
@@ -392,6 +392,7 @@ describe("field HTML: with loaded assets", () => {
             resId: 1,
             arch: mailViewArch,
         });
+        await waitUntil(() => htmlField.iframeLoaded);
         await click(waitFor(":iframe .o_mailing_template_preview_wrapper [data-name='default']"));
         await waitFor(".o_mass_mailing_iframe_wrapper iframe:not(.d-none)");
         const { bundleControls } = await htmlField.ensureIframeLoaded();
