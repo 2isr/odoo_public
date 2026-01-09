@@ -107,8 +107,15 @@ export class RemovePlugin extends Plugin {
         const optionTargetEls = this.getOptionsContainersElements().filter((targetEl) =>
             targetEl.contains(toRemoveEl)
         );
+        const originPreviousEl = toRemoveEl.previousElementSibling;
+        const originNextEl = toRemoveEl.nextElementSibling;
         const nextTargetEl = this.removeCurrentTarget(toRemoveEl, optionTargetEls);
-        this.dispatchTo("on_removed_handlers", { removedEl: toRemoveEl, nextTargetEl });
+        this.dispatchTo("on_removed_handlers", {
+            removedEl: toRemoveEl,
+            nextTargetEl,
+            originPreviousEl,
+            originNextEl,
+        });
         if (updateContainers) {
             this.dependencies.builderOptions.setNextTarget(nextTargetEl);
         }
