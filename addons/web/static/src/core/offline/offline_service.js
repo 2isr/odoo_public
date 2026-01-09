@@ -54,6 +54,68 @@ export const offlineService = {
         let timeout; // used to repeatedly ping the server when offline
         let observer; // used to detect DOM mutations and disable the UI when offline
 
+        // Generate the offline status as a reactive, for the UI to subscribe to status changes, but
+        // force it to be readonly (we only want this closure to be allowed to edit the status).
+        const onStatusChange = () => {
+            status.offline; // re-activate the reactivity!
+            if (locked) {
+                throw new Error(
+                    "Don't update the offline status directly, use setOfflineStatus instead !!!"
+                );
+            }
+        };
+        const status = reactive({ offline: false }, onStatusChange);
+        status.offline; // activate the reactivity!
+
+        /**
+         * Returns a boolean indicating whether the requested element is available offline, i.e.
+         * if it has been visited online and stored in cache.
+         *
+         * @param {number} actionId
+         * @param {"kanban"|"list"|"form"} [viewType]
+         * @param {number} [resId]
+         * @returns boolean
+         */
+        function isAvailableOffline(actionId, viewType, resId) {
+            const action = visited[actionId];
+            if (!viewType) {
+                return !!action;
+            }
+            const view = action?.views[viewType];
+            if (viewType !== "form") {
+                return !!view;
+            }
+            return view?.includes(resId);
+        }
+
+        /**
+         * Mark an action, view type and optionally record as available offline.
+         *
+         * @param {number} actionId
+         * @param {"kanban"|"list"|"form"} viewType
+         * @param {Object} params
+         * @param {Object} [params.facets] the facets representing the current query, when
+         *  viewType is "kanban" or "list"
+         * @param {Object} [params.query] the current query, when viewType is "kanban" or "list"
+         * @param {number} [params.resId] the record id, when viewType is "form"
+         */
+        async function setAvailableOffline(actionId, viewType, { facets, query, resId }) {
+            if (!status.offline) {
+                const key = JSON.stringify({ action: actionId, viewType, resId });
+                let value = await offlineDB.read(visitedTable, key);
+                if (!value) {
+                    value = viewType === "form" ? true : {};
+                }
+                if (viewType !== "form") {
+                    const id = JSON.stringify(query);
+                    const count = value[id]?.count || 0;
+                    delete value[id];
+                    value[id] = { count: count + 1, facets };
+                }
+                offlineDB.write(visitedTable, key, value);
+            }
+        }
+
         /**
          * Sets the offline status.
          *
@@ -125,17 +187,6 @@ export const offlineService = {
             locked = true;
         }
 
-        // Generate the offline status as a reactive, for the UI to subscribe to status changes, but
-        // force it to be readonly (we only want this closure to be allowed to edit the status).
-        const onStatusChange = () => {
-            status.offline; // re-activate the reactivity!
-            if (locked) {
-                throw new Error("Don't update the offline status !!!");
-            }
-        };
-        const status = reactive({ offline: false }, onStatusChange);
-        status.offline; // activate the reactivity!
-
         // Use "offline" and "online" events for instant detection of connection lost/restored.
         browser.addEventListener("offline", () => {
             if (!status.offline) {
@@ -163,53 +214,9 @@ export const offlineService = {
 
         return {
             checkConnection,
-            /**
-             * Returns a boolean indicating whether the requested element is available offline, i.e.
-             * if it has been visited online and stored in cache.
-             *
-             * @param {number} actionId
-             * @param {"kanban"|"list"|"form"} [viewType]
-             * @param {number} [resId]
-             * @returns boolean
-             */
-            isAvailableOffline(actionId, viewType, resId) {
-                const action = visited[actionId];
-                if (!viewType) {
-                    return !!action;
-                }
-                const view = action?.views[viewType];
-                if (viewType !== "form") {
-                    return !!view;
-                }
-                return view?.includes(resId);
-            },
-            /**
-             * Mark an action, view type and optionally record as available offline.
-             *
-             * @param {number} actionId
-             * @param {"kanban"|"list"|"form"} viewType
-             * @param {Object} params
-             * @param {Object} [params.facets] the facets representing the current query, when
-             *  viewType is "kanban" or "list"
-             * @param {Object} [params.query] the current query, when viewType is "kanban" or "list"
-             * @param {number} [params.resId] the record id, when viewType is "form"
-             */
-            async setAvailableOffline(actionId, viewType, { facets, query, resId }) {
-                if (!status.offline) {
-                    const key = JSON.stringify({ action: actionId, viewType, resId });
-                    let value = await offlineDB.read(visitedTable, key);
-                    if (!value) {
-                        value = viewType === "form" ? true : {};
-                    }
-                    if (viewType !== "form") {
-                        const id = JSON.stringify(query);
-                        const count = value[id]?.count || 0;
-                        delete value[id];
-                        value[id] = { count: count + 1, facets };
-                    }
-                    offlineDB.write(visitedTable, key, value);
-                }
-            },
+            isAvailableOffline,
+            setAvailableOffline,
+            setOfflineStatus,
             status,
         };
     },
