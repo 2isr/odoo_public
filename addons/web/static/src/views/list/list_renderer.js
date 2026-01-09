@@ -952,7 +952,7 @@ export class ListRenderer extends Component {
         }
         if (
             this.offlineStatus.offline &&
-            !this.offline.visited[this.env.config.actionId]?.views.form?.includes(record.resId)
+            !this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
         ) {
             classNames.push("o_disabled_offline");
         }
@@ -1020,7 +1020,7 @@ export class ListRenderer extends Component {
             } else {
                 if (
                     !this.offlineStatus.offline ||
-                    this.offline.visited[this.env.config.actionId]?.views.form?.includes(record.resId)
+                    this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
                 ) {
                     classNames.push("cursor-pointer");
                 }

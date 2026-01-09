@@ -412,7 +412,7 @@ export class ControlPanel extends Component {
     isViewAvailable(view) {
         return (
             !this.offlineStatus.offline ||
-            this.offline.visited[this.env.config.actionId]?.views[view.type]
+            this.offline.isAvailableOffline(this.env.config.actionId, view.type)
         );
     }
 

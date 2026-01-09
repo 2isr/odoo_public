@@ -99,7 +99,7 @@ export const menuService = {
             },
             isAvailableOffline(menuId) {
                 const menu = _getMenu(menuId);
-                return !menu.actionID || !!offline.visited[menu.actionID];
+                return !menu.actionID || !!offline.isAvailableOffline(menu.actionID);
             },
         };
     },

@@ -169,8 +169,22 @@ export const offlineService = {
         });
 
         return {
-            get visited() {
-                return _visited;
+            /**
+             * @param {number} actionId
+             * @param {"kanban"|"list"|"form"} [viewType]
+             * @param {number} [resId]
+             * @returns boolean
+             */
+            isAvailableOffline(actionId, viewType, resId) {
+                const action = _visited[actionId];
+                if (!viewType) {
+                    return !!action;
+                }
+                const view = action?.views[viewType];
+                if (viewType !== "form") {
+                    return !!view;
+                }
+                return view?.includes(resId);
             },
             status,
             checkConnection,

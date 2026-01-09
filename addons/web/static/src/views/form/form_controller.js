@@ -300,9 +300,10 @@ export class FormController extends Component {
                 let resIds = this.model.root.resIds;
                 if (this.offlineStatus.offline) {
                     const actionId = this.env.config.actionId;
-                    const visitedResIds = this.offline.visited[actionId]?.views.form || [];
                     resIds = resIds.filter(
-                        (resId) => visitedResIds.includes(resId) || resId === this.model.root.resId
+                        (resId) =>
+                            resId === this.model.root.resId ||
+                            this.offline.isAvailableOffline(actionId, "form", resId)
                     );
                 }
                 return {

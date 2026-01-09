@@ -272,7 +272,7 @@ export class KanbanRecord extends Component {
         }
         if (
             this.offlineStatus.offline &&
-            !this.offline.visited[this.env.config.actionId]?.views.form?.includes(record.resId)
+            !this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
         ) {
             classes.push("o_disabled_offline");
         }
