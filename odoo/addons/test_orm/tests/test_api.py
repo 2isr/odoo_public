@@ -18,7 +18,22 @@ class TestAPI(SavepointCaseWithUserDemo):
     def setUpClass(cls):
         super(TestAPI, cls).setUpClass()
 
-        cls.dummies = cls.env['test_orm.dummy'].create([
+        cls.partner = cls.env['test_orm.dummy.partner'].create({
+            'name': 'Dummy',
+        })
+
+        cls.groups = cls.env['test_orm.dummy.group'].create([
+            {'name': 'User'},
+            {'name': 'Partner'},
+        ])
+
+        cls.user = cls.env['test_orm.dummy.user'].create({
+            'name': 'dummy',
+            'partner_id': cls.partner.id,
+            'group_ids': cls.groups.ids
+        })
+
+        cls.partners = cls.env['test_orm.dummy.partner'].create([
             {'name': 'Inner Works'},
             {'name': 'Pepper Street'},
             {'name': 'AnalytIQ'},
@@ -44,50 +59,50 @@ class TestAPI(SavepointCaseWithUserDemo):
     @mute_logger('odoo.models')
     def test_00_query(self):
         """ Build a recordset, and check its contents. """
-        domain = [('name', 'ilike', 'j'), ('id', 'in', self.dummies.ids)]
-        dummies = self.env['test_orm.dummy'].search(domain)
+        domain = [('name', 'ilike', 'j'), ('id', 'in', self.partners.ids)]
+        partners = self.env['test_orm.dummy.partner'].search(domain)
 
         # partners is a collection of browse records
-        self.assertTrue(dummies)
+        self.assertTrue(partners)
 
         # partners and its contents are instance of the model
-        self.assertIsRecordset(dummies, 'test_orm.dummy')
-        for dummy in dummies:
-            self.assertIsRecord(dummy, 'test_orm.dummy')
+        self.assertIsRecordset(partners, 'test_orm.dummy.partner')
+        for dummy in partners:
+            self.assertIsRecord(dummy, 'test_orm.dummy.partner')
 
     @mute_logger('odoo.models')
     def test_01_query_offset(self):
         """ Build a recordset with offset, and check equivalence. """
-        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], offset=5)
-        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)])[5:]
-        self.assertIsRecordset(dummies1, 'test_orm.dummy')
-        self.assertIsRecordset(dummies2, 'test_orm.dummy')
-        self.assertEqual(list(dummies1), list(dummies2))
+        partners1 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)], offset=5)
+        partners2 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)])[5:]
+        self.assertIsRecordset(partners1, 'test_orm.dummy.partner')
+        self.assertIsRecordset(partners2, 'test_orm.dummy.partner')
+        self.assertEqual(list(partners1), list(partners2))
 
     @mute_logger('odoo.models')
     def test_02_query_limit(self):
         """ Build a recordset with offset, and check equivalence. """
-        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc', limit=5)
-        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc')[:5]
-        self.assertIsRecordset(dummies1, 'test_orm.dummy')
-        self.assertIsRecordset(dummies2, 'test_orm.dummy')
-        self.assertEqual(list(dummies1), list(dummies2))
+        partners1 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)], order='id asc', limit=5)
+        partners2 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)], order='id asc')[:5]
+        self.assertIsRecordset(partners1, 'test_orm.dummy.partner')
+        self.assertIsRecordset(partners2, 'test_orm.dummy.partner')
+        self.assertEqual(list(partners1), list(partners2))
 
     @mute_logger('odoo.models')
     def test_03_query_offset_limit(self):
         """ Build a recordset with offset and limit, and check equivalence. """
-        dummies1 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc', offset=3, limit=7)
-        dummies2 = self.env['test_orm.dummy'].search([('id', 'in', self.dummies.ids)], order='id asc')[3:10]
-        self.assertIsRecordset(dummies1, 'test_orm.dummy')
-        self.assertIsRecordset(dummies2, 'test_orm.dummy')
-        self.assertEqual(list(dummies1), list(dummies2))
+        partners1 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)], order='id asc', offset=3, limit=7)
+        partners2 = self.env['test_orm.dummy.partner'].search([('id', 'in', self.partners.ids)], order='id asc')[3:10]
+        self.assertIsRecordset(partners1, 'test_orm.dummy.partner')
+        self.assertIsRecordset(partners2, 'test_orm.dummy.partner')
+        self.assertEqual(list(partners1), list(partners2))
 
     @mute_logger('odoo.models')
     def test_04_query_count(self):
         """ Test the search_count method. """
-        self.cr.execute("SELECT COUNT(*) FROM test_orm_dummy WHERE active")
+        self.cr.execute("SELECT COUNT(*) FROM test_orm_dummy_partner WHERE active")
         count1 = self.cr.fetchone()[0]
-        count2 = self.env['test_orm.dummy'].search_count([])
+        count2 = self.env['test_orm.dummy.partner'].search_count([])
         self.assertIsInstance(count1, int)
         self.assertIsInstance(count2, int)
         self.assertEqual(count1, count2)
@@ -95,61 +110,60 @@ class TestAPI(SavepointCaseWithUserDemo):
     @mute_logger('odoo.models')
     def test_05_immutable(self):
         """ Check that a recordset remains the same, even after updates. """
-        domain = [('name', 'ilike', 'g'), ('id', 'in', self.dummies.ids)]
-        dummies = self.env['test_orm.dummy'].search(domain)
-        self.assertTrue(dummies)
-        ids = dummies.ids
+        domain = [('name', 'ilike', 'g'), ('id', 'in', self.partners.ids)]
+        partners = self.env['test_orm.dummy.partner'].search(domain)
+        self.assertTrue(partners)
+        ids = partners.ids
 
-        # modify those dummies, and check that dummies has not changed
-        dummies.write({'active': False})
-        self.assertEqual(ids, dummies.ids)
+        # modify those partners, and check that partners has not changed
+        partners.write({'active': False})
+        self.assertEqual(ids, partners.ids)
 
         # redo the search, and check that the result is now empty
-        dummies2 = self.env['test_orm.dummy'].search(domain)
-        self.assertFalse(dummies2)
+        partners2 = self.env['test_orm.dummy.partner'].search(domain)
+        self.assertFalse(partners2)
 
-    # @mute_logger('odoo.models')
-    # def test_06_fields(self):
-    #     """ Check that relation fields return records, recordsets or nulls. """
-    #     user = self.env.user
-    #     self.assertIsRecord(user, 'res.users')
-    #     self.assertIsRecord(user.partner_id, 'res.partner')
-    #     self.assertIsRecordset(user.group_ids, 'res.groups')
-    #
-    #     for name, field in self.partners._fields.items():
-    #         if field.type == 'many2one':
-    #             for p in self.partners:
-    #                 self.assertIsRecord(p[name], field.comodel_name)
-    #         elif field.type == 'reference':
-    #             for p in self.partners:
-    #                 if p[name]:
-    #                     self.assertIsRecord(p[name], field.comodel_name)
-    #         elif field.type in ('one2many', 'many2many'):
-    #             for p in self.partners:
-    #                 self.assertIsRecordset(p[name], field.comodel_name)
+    @mute_logger('odoo.models')
+    def test_06_fields(self):
+        """ Check that relation fields return records, recordsets or nulls. """
+        self.assertIsRecord(self.user, 'test_orm.dummy.user')
+        self.assertIsRecord(self.user.partner_id, 'test_orm.dummy.partner')
+        self.assertIsRecordset(self.user.group_ids, 'test_orm.dummy.group')
 
-    # @mute_logger('odoo.models')
-    # def test_07_null(self):
-    #     """ Check behavior of null instances. """
-    #     # select a partner without a parent
-    #     partner = self.env['res.partner'].search([('parent_id', '=', False), ('id', 'in', self.partners.ids)])[0]
-    #
-    #     # check partner and related null instances
-    #     self.assertTrue(partner)
-    #     self.assertIsRecord(partner, 'res.partner')
-    #
-    #     self.assertFalse(partner.parent_id)
-    #     self.assertIsNull(partner.parent_id, 'res.partner')
-    #
-    #     self.assertIs(partner.parent_id.id, False)
-    #
-    #     self.assertFalse(partner.parent_id.user_id)
-    #     self.assertIsNull(partner.parent_id.user_id, 'res.users')
-    #
-    #     self.assertIs(partner.parent_id.user_id.name, False)
-    #
-    #     self.assertFalse(partner.parent_id.user_id.group_ids)
-    #     self.assertIsRecordset(partner.parent_id.user_id.group_ids, 'res.groups')
+        for name, field in self.partners._fields.items():
+            if field.type == 'many2one':
+                for p in self.partners:
+                    self.assertIsRecord(p[name], field.comodel_name)
+            elif field.type == 'reference':
+                for p in self.partners:
+                    if p[name]:
+                        self.assertIsRecord(p[name], field.comodel_name)
+            elif field.type in ('one2many', 'many2many'):
+                for p in self.partners:
+                    self.assertIsRecordset(p[name], field.comodel_name)
+
+    @mute_logger('odoo.models')
+    def test_07_null(self):
+        """ Check behavior of null instances. """
+        # select a partner without a parent
+        partner = self.env['test_orm.dummy.partner'].search([('parent_id', '=', False), ('id', 'in', self.partners.ids)])[0]
+
+        # check partner and related null instances
+        self.assertTrue(partner)
+        self.assertIsRecord(partner, 'test_orm.dummy.partner')
+
+        self.assertFalse(partner.parent_id)
+        self.assertIsNull(partner.parent_id, 'test_orm.dummy.partner')
+
+        self.assertIs(partner.parent_id.id, False)
+
+        self.assertFalse(partner.parent_id.user_id)
+        self.assertIsNull(partner.parent_id.user_id, 'test_orm.dummy.user')
+
+        self.assertIs(partner.parent_id.user_id.name, False)
+
+        self.assertFalse(partner.parent_id.user_id.group_ids)
+        self.assertIsRecordset(partner.parent_id.user_id.group_ids, 'test_orm.dummy.group')
 
     # @mute_logger('odoo.models')
     # def test_40_new_new(self):
