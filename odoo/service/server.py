@@ -66,7 +66,6 @@ from odoo.tools.misc import dumpstacks, mute_logger, stripped_sys_argv
 _logger = logging.getLogger(__name__)
 
 SLEEP_INTERVAL = 60     # 1 min
-GEVENT_STOP_DELAY = 5
 GEVENT_STOP_TIMEOUT = 60
 
 
@@ -1141,16 +1140,19 @@ class PreforkServer(CommonServer):
 
         signal.signal(signal.SIGHUP, sighup_handler)
 
-        reload_timeout = time.monotonic() + 60
-        while not phoenix_hatched and time.monotonic() < reload_timeout:
+        start_time = time.monotonic()
+        while not phoenix_hatched and time.monotonic() < start_time + 60:
             time.sleep(0.1)
 
         if not phoenix_hatched:
             _logger.error("Server reload timed out (check the updated code)")
+            return 0
         else:
             _logger.info("New server has started")
 
-    def stop_workers_gracefully(self, restarting=False):
+        return max(time.monotonic() - start_time, 0.1)
+
+    def stop_workers_gracefully(self, respawn_time=0):
         _logger.info("Stopping workers gracefully")
 
         # Signal workers to finish their current workload then stop
@@ -1167,14 +1169,14 @@ class PreforkServer(CommonServer):
                     self.worker_pop(pid)
 
         if self.servers_gevent:
-            if restarting:
+            if respawn_time:
                 # gevent servers take a bit longer to start so sleep a bit as a best effort to avoid downtime
-                time.sleep(GEVENT_STOP_DELAY)
+                time.sleep(respawn_time + 1)
                 for pid in self.servers_gevent:
                     self.worker_kill(pid, signal.SIGINT)
 
         timeout_gevent = time.monotonic()
-        if restarting:
+        if respawn_time:
             timeout_gevent += config['limit_time_real']
 
         self.beat = 0.1
@@ -1205,8 +1207,8 @@ class PreforkServer(CommonServer):
             # PreforkServer reloads gracefully, disable outdated mechanism
             server_phoenix = False
 
-            self.fork_and_reload()
-            self.stop_workers_gracefully(restarting=True)
+            respawn_time = self.fork_and_reload()
+            self.stop_workers_gracefully(respawn_time=respawn_time)
 
             _logger.info("Old server stopped")
             return
