@@ -224,7 +224,6 @@ export class ListController extends Component {
             multiEdit: !this.props.readonly && this.archInfo.multiEdit,
             activeIdsLimit: session.active_ids_limit,
             hooks: {
-                onRootLoaded: this.onRootLoaded.bind(this),
                 onRecordSaved: this.onRecordSaved.bind(this),
                 onWillSaveRecord: this.onWillSaveRecord.bind(this),
                 onWillSaveMulti: this.onWillSaveMulti.bind(this),
@@ -296,16 +295,6 @@ export class ListController extends Component {
 
     onDeleteSelectedRecords() {
         this.deleteRecordsWithConfirmation(this.deleteConfirmationDialogProps);
-    }
-
-    onRootLoaded() {
-        const { actionId, cache } = this.env.config;
-        if (cache && this.model.root.count) {
-            this.offline.setAvailableOffline(actionId, "list", {
-                facets: this.env.searchModel.facets,
-                query: this.env.searchModel.query,
-            });
-        }
     }
 
     /**

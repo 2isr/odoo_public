@@ -388,7 +388,6 @@ export class FormController extends Component {
                 onWillSaveRecord: this.onWillSaveRecord.bind(this),
                 onRecordChanged: this.onRecordChanged.bind(this),
                 onRecordSaved: this.onRecordSaved.bind(this),
-                onRootLoaded: this.onRootLoaded.bind(this),
                 onWillDisplayOnchangeWarning: this.onWillDisplayOnchangeWarning.bind(this),
             },
             useSendBeaconToSaveUrgently: true,
@@ -402,13 +401,6 @@ export class FormController extends Component {
      */
     onWillLoadRoot() {
         this.duplicateId = undefined;
-    }
-
-    onRootLoaded() {
-        const resId = this.model.root.resId;
-        if (resId && this.env.config.cache) {
-            this.offline.setAvailableOffline(this.env.config.actionId, "form", { resId });
-        }
     }
 
     onRecordChanged() {

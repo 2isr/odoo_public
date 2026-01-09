@@ -297,6 +297,21 @@ export class RelationalModel extends Model {
                 type: "disk",
                 update: "always",
                 callback: async (result, hasChanged) => {
+                    const { actionId, viewType } = this.env.config;
+                    // TODO?: maybe mark available whatever result.length is, but store the length
+                    // in the value, and when considering filters to display (other PR), filter out
+                    // queries where result.length is 0
+                    const markAsAvailableOffline =
+                        actionId && (config.isMonoRecord ? config.resId : result.length);
+                    if (markAsAvailableOffline) {
+                        const params = config.isMonoRecord
+                            ? { resId: config.resId }
+                            : {
+                                  facets: this.env.searchModel.facets,
+                                  query: this.env.searchModel.query,
+                              };
+                        this.offline.setAvailableOffline(actionId, viewType, params);
+                    }
                     if (!hasChanged) {
                         return;
                     }

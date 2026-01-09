@@ -319,7 +319,6 @@ export class KanbanController extends Component {
             activeIdsLimit: session.active_ids_limit,
             hooks: {
                 onRecordSaved: this.onRecordSaved.bind(this),
-                onRootLoaded: this.onRootLoaded.bind(this),
             },
         };
     }
@@ -500,16 +499,6 @@ export class KanbanController extends Component {
                 l.records.find((r) => r.id === record.id)
             );
             this.progressBarState?.updateCounts(group);
-        }
-    }
-
-    onRootLoaded() {
-        const { actionId, cache } = this.env.config;
-        if (cache && this.model.root.count) {
-            this.offline.setAvailableOffline(actionId, "kanban", {
-                facets: this.env.searchModel.facets,
-                query: this.env.searchModel.query,
-            });
         }
     }
 

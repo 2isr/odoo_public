@@ -195,7 +195,7 @@ export const offlineService = {
              * @param {number} [params.resId] the record id, when viewType is "form"
              */
             async setAvailableOffline(actionId, viewType, { facets, query, resId }) {
-                if (!status.offline && actionId && viewType) {
+                if (!status.offline) {
                     const key = JSON.stringify({ action: actionId, viewType, resId });
                     let value = await offlineDB.read(visitedTable, key);
                     if (!value) {
