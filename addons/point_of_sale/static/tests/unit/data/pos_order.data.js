@@ -141,4 +141,8 @@ export class PosOrder extends models.ServerModel {
             "product.attribute.custom.value": posCustomAttributeValue,
         };
     }
+
+    get_stock_reports_to_print() {
+        return [];
+    }
 }
