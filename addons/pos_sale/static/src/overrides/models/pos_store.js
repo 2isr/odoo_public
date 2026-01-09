@@ -84,6 +84,7 @@ patch(PosStore.prototype, {
         let userWasAskedAboutLoadedLots = false;
         let previousProductLine = null;
 
+        let hasSkippedMatchingDownpayment = false;
         // Add a down payment for transactions that were already done online
         if (sale_order.amount_paid > 0) {
             if (!(await this.loadDownPaymentProduct())) {
@@ -107,6 +108,22 @@ patch(PosStore.prototype, {
             }
 
             if (line.is_downpayment) {
+                // When automatic invoicing is enabled, online payments update `amount_paid`
+                // and create a downpayment line on the sale order.
+                if (
+                    !hasSkippedMatchingDownpayment &&
+                    sale_order.amount_paid > 0
+                ) {
+                    const totalTaxRate = line.tax_id
+                        ?.map(t => t.amount || 0)
+                        .reduce((sum, amount) => sum + amount, 0) || 0;
+                    const priceWithTaxes =
+                        line.price_unit * (1 + totalTaxRate / 100);
+                    if (priceWithTaxes == sale_order.amount_paid) {
+                        hasSkippedMatchingDownpayment = true;
+                    }
+                    continue;
+                }
                 line.product_id = this.config.down_payment_product_id;
             }
 
