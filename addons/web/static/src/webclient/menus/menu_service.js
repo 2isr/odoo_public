@@ -88,7 +88,6 @@ export const menuService = {
                         setCurrentMenu(menu);
                     },
                 });
-                env.bus.trigger("MENUS:MENU-SELECTED", { menu });
             },
             setCurrentMenu,
             async reload() {

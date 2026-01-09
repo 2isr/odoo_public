@@ -1704,7 +1704,6 @@ export function makeActionManager(env, router = _router) {
             index = index > -1 ? index : controllerStack.length;
         }
         await _updateUI(newController, { newWindow, index });
-        env.bus.trigger("ACTION_MANAGER:SWITCHED-VIEW");
     }
 
     /**
