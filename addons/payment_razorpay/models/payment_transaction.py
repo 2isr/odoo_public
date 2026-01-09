@@ -50,14 +50,10 @@ class PaymentTransaction(models.Model):
             'razorpay_order_id': order_id,
         }
         if self.payment_method_id.code in const.REDIRECT_PAYMENT_METHOD_CODES:
-            processing_values.update({
-                'callback_url': url_join(
-                    self.provider_id.get_base_url(),
-                    f'{RazorpayController._return_url}?{url_encode({"reference": self.reference})}'
-                ),
-                'redirect': True,
-
-            })
+            processing_values['callback_url'] = url_join(
+                self.provider_id.get_base_url(),
+                f'{RazorpayController._return_url}?{url_encode({"reference": self.reference})}'
+            )
 
         return processing_values
 
