@@ -3400,9 +3400,10 @@ class SnippetsMenu extends Component {
                 return snippet.category.id === "snippet_custom";
             });
             for (const customSnippet of customSnippets) {
-                // The "s_button" has a numeric value added to its name when it
-                // is custom, so we need to consider this in the search.
-                const customSnippetName = /s_button_\d+/.test(customSnippet.name) ?
+                // Custom "s_button" snippets have a UUID (hex) appended to
+                // their name to ensure uniqueness (e.g. s_button_<uuid4_hex>).
+                // We need to account for this when detecting custom buttons.
+                const customSnippetName = /^s_button_[a-f0-9]{32}$/.test(customSnippet.name) ?
                     "s_button" :
                     customSnippet.name;
 
