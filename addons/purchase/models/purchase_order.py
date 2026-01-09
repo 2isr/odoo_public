@@ -499,6 +499,11 @@ class PurchaseOrder(models.Model):
             kwargs['notify_author_mention'] = kwargs.get('notify_author_mention', True)
         return super().message_post(**kwargs)
 
+    def _message_mail_after_hook(self, mails):
+        if self.env.context.get('mark_mass_rfq_as_sent'):
+            self.filtered(lambda o: o.state == 'draft').write({'state': 'sent'})
+        return super()._message_mail_after_hook(mails)
+
     def _notify_get_recipients_groups(self, message, model_description, msg_vals=False):
         # Tweak 'view document' button for portal customers, calling directly routes for confirm specific to PO model.
         groups = super()._notify_get_recipients_groups(
