@@ -8,6 +8,22 @@ import {
 import { TagsList } from "@web/core/tags_list/tags_list";
 import { imageUrl } from "@web/core/utils/urls";
 
+/**
+ * Cleans '__formatted_display_name' by removing '--' and returns it as a JSON string for tooltip.
+ *
+ * @param {Data} data
+ * @returns {string}
+ */
+export function getTooltipDataDisplayName(data) {
+    const formattedDisplayName = data?.record?.__formatted_display_name;
+    const label = formattedDisplayName
+        ? formattedDisplayName.replace(/--/g, "")
+        : data?.record?.display_name || "";
+    return JSON.stringify({
+        DisplayName: label,
+    });
+}
+
 export class Many2ManyTagsAvatarField extends Many2ManyTagsField {
     static template = "web.Many2ManyTagsAvatarField";
     static optionTemplate = "web.Many2ManyTagsAvatarField.option";
@@ -20,6 +36,9 @@ export class Many2ManyTagsAvatarField extends Many2ManyTagsField {
             ...super.getTagProps(record),
             img: imageUrl(this.relation, record.resId, "avatar_128"),
         };
+    }
+    getTooltipDataDisplayName(data) {
+        return getTooltipDataDisplayName(data);
     }
 }
 
