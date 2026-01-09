@@ -132,6 +132,7 @@ export const offlineService = {
          * @param {boolean} offline
          */
         async function setOfflineStatus(offline) {
+            // FIXME: concurrency issues since it is async
             if (offline === status.offline) {
                 return;
             }

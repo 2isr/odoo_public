@@ -32,7 +32,8 @@ test("RPC:RESPONSE: any succesfull rpc turns offline off", async () => {
     onRpc("/rpc/thatworks", () => true);
 
     const env = await makeMockEnv();
-    env.services.offline.status.offline = true;
+    env.services.offline.setOfflineStatus(true);
+    await tick();
     expect(env.services.offline.status.offline).toBe(true);
 
     await rpc("/rpc/thatworks");
@@ -80,7 +81,9 @@ test("'offline' and 'online' events fired on window (false positive)", async () 
     expect(env.services.offline.status.offline).toBe(false);
 
     // "offline" event triggered when we're already offline
-    env.services.offline.status.offline = true;
+    env.services.offline.setOfflineStatus(true);
+    await tick();
+    expect(env.services.offline.status.offline).toBe(true);
     browser.dispatchEvent(new Event("offline"));
     await tick();
     expect.waitForSteps([]);
@@ -104,7 +107,7 @@ test("offlineUI: disable interactive elements except [data-available-offline]", 
     expect(`.button_available_offline`).not.toHaveAttribute("disabled");
     expect(`.checkbox_to_disable`).not.toHaveAttribute("disabled");
 
-    getService("offline").status.offline = true;
+    getService("offline").setOfflineStatus(true);
     expect(`.button_to_disable`).toHaveAttribute("disabled");
     expect(`.button_available_offline`).not.toHaveAttribute("disabled");
     expect(`.checkbox_to_disable`).toHaveAttribute("disabled");
@@ -112,7 +115,7 @@ test("offlineUI: disable interactive elements except [data-available-offline]", 
     expect(`.button_available_offline`).not.toHaveClass("o_disabled_offline");
     expect(`.checkbox_to_disable`).toHaveClass("o_disabled_offline");
 
-    getService("offline").status.offline = false;
+    getService("offline").setOfflineStatus(false);
     expect(`.button_to_disable`).not.toHaveAttribute("disabled");
     expect(`.button_available_offline`).not.toHaveAttribute("disabled");
     expect(`.checkbox_to_disable`).not.toHaveAttribute("disabled");
@@ -133,13 +136,13 @@ test("offlineUI: don't disable already disabled elements", async () => {
     expect(`.button`).toHaveAttribute("disabled");
     expect(`.checkbox`).toHaveAttribute("disabled");
 
-    getService("offline").status.offline = true;
+    getService("offline").setOfflineStatus(true);
     expect(`.button`).toHaveAttribute("disabled");
     expect(`.checkbox`).toHaveAttribute("disabled");
     expect(`.button`).not.toHaveClass("o_disabled_offline");
     expect(`.checkbox`).not.toHaveClass("o_disabled_offline");
 
-    getService("offline").status.offline = false;
+    getService("offline").setOfflineStatus(false);
     expect(`.button`).toHaveAttribute("disabled");
     expect(`.checkbox`).toHaveAttribute("disabled");
 });
@@ -165,7 +168,8 @@ test("Repeatedly check connection when going offline", async () => {
     expect(env.services.offline.status.offline).toBe(false);
 
     // go offline
-    env.services.offline.status.offline = true;
+    env.services.offline.setOfflineStatus(true);
+    await tick();
 
     expect(env.services.offline.status.offline).toBe(true);
     await advanceTime(2000); // first version_info check
