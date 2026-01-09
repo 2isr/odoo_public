@@ -4,8 +4,8 @@ import { registry } from "../../core/registry";
 import { IndexedDB } from "@web/core/utils/indexed_db";
 
 export const menuService = {
-    dependencies: ["action"],
-    async start(env) {
+    dependencies: ["action", "offline"],
+    async start(env, { offline }) {
         let currentAppId;
         let menusData;
         const menuDB = new IndexedDB("webclient_menu", session.registry_hash);
@@ -95,6 +95,10 @@ export const menuService = {
                     menusData = await fetchMenus(true);
                     env.bus.trigger("MENUS:APP-CHANGED");
                 }
+            },
+            isAvailableOffline(menuId) {
+                const menu = _getMenu(menuId);
+                return !menu.actionID || !!offline.isAvailableOffline(menu.actionID);
             },
         };
     },
