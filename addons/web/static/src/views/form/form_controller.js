@@ -406,9 +406,8 @@ export class FormController extends Component {
 
     onRootLoaded() {
         const resId = this.model.root.resId;
-        if (resId) {
-            const { actionId, cache } = this.env.config;
-            this.env.bus.trigger("FORM:RECORD-LOADED", { resId, actionId, cache });
+        if (resId && this.env.config.cache) {
+            this.offline.setAvailableOffline(this.env.config.actionId, "form", { resId });
         }
     }
 

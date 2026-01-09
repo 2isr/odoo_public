@@ -72,6 +72,7 @@ export class KanbanController extends Component {
     setup() {
         this.actionService = useService("action");
         this.dialog = useService("dialog");
+        this.offline = useService("offline");
         const { Model, archInfo } = this.props;
 
         class KanbanSampleModel extends Model {
@@ -503,13 +504,13 @@ export class KanbanController extends Component {
     }
 
     onRootLoaded() {
-        this.env.bus.trigger("KANBAN_VIEW:ROOT_LOADED", {
-            actionId: this.env.config.actionId,
-            cache: this.env.config.cache,
-            facets: this.env.searchModel.facets,
-            query: this.env.searchModel.query,
-            length: this.model.root.count,
-        });
+        const { actionId, cache } = this.env.config;
+        if (cache && this.model.root.count) {
+            this.offline.setAvailableOffline(actionId, "kanban", {
+                facets: this.env.searchModel.facets,
+                query: this.env.searchModel.query,
+            });
+        }
     }
 
     onPageChangeScroll() {

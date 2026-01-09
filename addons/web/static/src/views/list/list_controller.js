@@ -71,6 +71,7 @@ export class ListController extends Component {
         this.actionService = useService("action");
         this.dialogService = useService("dialog");
         this.orm = useService("orm");
+        this.offline = useService("offline");
         this.rootRef = useRef("root");
 
         this.archInfo = this.props.archInfo;
@@ -298,13 +299,13 @@ export class ListController extends Component {
     }
 
     onRootLoaded() {
-        this.env.bus.trigger("LIST_VIEW:ROOT_LOADED", {
-            actionId: this.env.config.actionId,
-            cache: this.env.config.cache,
-            facets: this.env.searchModel.facets,
-            query: this.env.searchModel.query,
-            length: this.model.root.count,
-        });
+        const { actionId, cache } = this.env.config;
+        if (cache && this.model.root.count) {
+            this.offline.setAvailableOffline(actionId, "list", {
+                facets: this.env.searchModel.facets,
+                query: this.env.searchModel.query,
+            });
+        }
     }
 
     /**

@@ -128,47 +128,13 @@ export const offlineService = {
             }
         });
 
-        async function markAsVisited({ actionId, cache, query, resId, facets, length }, viewType) {
-            if (actionId && cache && (length > 0 || resId) && !status.offline) {
-                const key = JSON.stringify({ action: actionId, viewType, resId });
-                let value = await offlineDB.read(visitedTable, key);
-                if (!value) {
-                    if (viewType === "form") {
-                        value = {};
-                    } else {
-                        value = [];
-                    }
-                }
-                if (viewType === "form") {
-                    value.count = (value.count || 0) + 1;
-                } else {
-                    const id = JSON.stringify(query);
-                    const count = value[id]?.count || 0;
-                    delete value[id];
-                    value[id] = { count: count + 1 };
-                    value[id].facets = facets;
-                }
-                offlineDB.write(visitedTable, key, value);
-            }
-        }
-
-        env.bus.addEventListener("FORM:RECORD-LOADED", ({ detail }) => {
-            markAsVisited(detail, "form");
-        });
-
-        env.bus.addEventListener("KANBAN_VIEW:ROOT_LOADED", ({ detail }) =>
-            markAsVisited(detail, "kanban")
-        );
-        env.bus.addEventListener("LIST_VIEW:ROOT_LOADED", ({ detail }) =>
-            markAsVisited(detail, "list")
-        );
-
         rpcBus.addEventListener("CLEAR-CACHES", () => {
             offlineDB.invalidate([VISITED_TABLE_NAME, VISITED_TABLE_NAME_DEBUG]);
             _visited = {};
         });
 
         return {
+            checkConnection,
             /**
              * @param {number} actionId
              * @param {"kanban"|"list"|"form"} [viewType]
@@ -186,8 +152,34 @@ export const offlineService = {
                 }
                 return view?.includes(resId);
             },
+            /**
+             * Mark an action, view type and optionally record as available offline.
+             *
+             * @param {number} actionId
+             * @param {"kanban"|"list"|"form"} viewType
+             * @param {Object} params
+             * @param {Object} [params.facets] the facets representing the current query, when
+             *  viewType is "kanban" or "list"
+             * @param {Object} [params.query] the current query, when viewType is "kanban" or "list"
+             * @param {number} [params.resId] the record id, when viewType is "form"
+             */
+            async setAvailableOffline(actionId, viewType, { facets, query, resId }) {
+                if (!status.offline && actionId && viewType) {
+                    const key = JSON.stringify({ action: actionId, viewType, resId });
+                    let value = await offlineDB.read(visitedTable, key);
+                    if (!value) {
+                        value = viewType === "form" ? true : {};
+                    }
+                    if (viewType !== "form") {
+                        const id = JSON.stringify(query);
+                        const count = value[id]?.count || 0;
+                        delete value[id];
+                        value[id] = { count: count + 1, facets };
+                    }
+                    offlineDB.write(visitedTable, key, value);
+                }
+            },
             status,
-            checkConnection,
         };
     },
 };
