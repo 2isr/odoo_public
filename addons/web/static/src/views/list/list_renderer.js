@@ -905,6 +905,13 @@ export class ListRenderer extends Component {
         return ["float", "integer", "monetary"].includes(type);
     }
 
+    isRecordAvailable(record) {
+        return (
+            !this.offlineStatus.offline ||
+            this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
+        );
+    }
+
     isSortable(column) {
         const { hasLabel, name, options } = column;
         const { sortable } = this.fields[name];
@@ -950,10 +957,7 @@ export class ListRenderer extends Component {
         if (this.canResequenceRows) {
             classNames.push("o_row_draggable");
         }
-        if (
-            this.offlineStatus.offline &&
-            !this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
-        ) {
+        if (!this.isRecordAvailable(record)) {
             classNames.push("o_disabled_offline");
         }
         return classNames.join(" ");
@@ -1017,13 +1021,8 @@ export class ListRenderer extends Component {
                 this.isCellReadonly(column, this.editedRecord)
             ) {
                 classNames.push("text-muted");
-            } else {
-                if (
-                    !this.offlineStatus.offline ||
-                    this.offline.isAvailableOffline(this.env.config.actionId, "form", record.resId)
-                ) {
-                    classNames.push("cursor-pointer");
-                }
+            } else if (this.isRecordAvailable(record)) {
+                classNames.push("cursor-pointer");
             }
         }
         return classNames.join(" ");
