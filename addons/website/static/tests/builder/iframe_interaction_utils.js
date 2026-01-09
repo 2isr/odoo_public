@@ -185,7 +185,7 @@ export async function setupInteractionsInIframe(iframe, options = {}) {
         // eslint-disable-next-line no-unused-vars
         whitelistInteractions = [],
         patches = {},
-        loadFrontendAssets = false,
+        loadFrontendAssets = true,
         enableEditInteractions = false,
     } = options;
 
