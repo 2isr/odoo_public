@@ -78,6 +78,7 @@ class BaseGeocoder(models.AbstractModel):
         return result
 
     @api.model
+    @tools.ormcache('addr')
     def _call_openstreetmap(self, addr, **kw):
         """
         Use Openstreemap Nominatim service to retrieve location
@@ -100,6 +101,7 @@ class BaseGeocoder(models.AbstractModel):
         return float(geo['lat']), float(geo['lon'])
 
     @api.model
+    @tools.ormcache('lat', 'lon')
     def _call_openstreetmap_reverse(self, lat, lon):
         """
         Use Openstreemap Nominatim service to retrieve location from latitude and longitude
@@ -134,6 +136,7 @@ class BaseGeocoder(models.AbstractModel):
         return result
 
     @api.model
+    @tools.ormcache('addr')
     def _call_googlemap(self, addr, **kw):
         """ Use google maps API. It won't work without a valid API key.
         :return: (latitude, longitude) or None if not found
