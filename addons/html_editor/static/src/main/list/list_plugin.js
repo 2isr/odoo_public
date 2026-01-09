@@ -430,6 +430,9 @@ export class ListPlugin extends Plugin {
             if (li.style.listStyle !== "none") {
                 li.style.listStyle = null;
             }
+            if (!li.querySelector("ul, ol")) {
+                li.classList.remove("oe-nested");
+            }
         }
         removeClass(newList, "o_checklist");
         if (newMode === "CL") {
